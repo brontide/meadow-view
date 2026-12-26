@@ -144,6 +144,38 @@ Deferred regions mean that the detector cannot keep up with everything that move
 
 `deferred_regions` counts a region again for every frame it is deferred.
 
+### `slots` and `cpu_threads`
+
+| | |
+|---|---|
+| **YAML path** | `detectors.<name>.slots`, `detectors.<name>.cpu_threads` |
+| **Type** | integer |
+| **Default** | `slots: 1`, `cpu_threads: 0` |
+| **Scope** | each detector with `type: openvino` |
+| **Restart required** | yes |
+
+```yaml
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+    slots: 0
+    cpu_threads: 4
+```
+
+Stock Frigate runs one detection at a time in each detector, so the GPU waits while the images and results are processed. With `slots`, a single detector runs several detections at the same time, each for a different camera. This is faster than several detectors and needs less memory, so configure only one for each GPU. The model converts the images on the GPU instead of the CPU.
+
+| Option | Description |
+|---|---|
+| `slots` | Detections at the same time. `0` lets OpenVINO choose, which is a good start. `1` is the stock behavior. |
+| `cpu_threads` | Also run detections on the CPU with this number of threads, but only while all slots are in use. `0` does not use the CPU. |
+
+The CPU can help an integrated GPU if it supports DL Boost (VNNI). More threads are not always faster, for example if they do not fit on the performance cores.
+
+The inference time in the UI is the average of the slots without the CPU. It increases while several detections run at the same time, although more of them are completed.
+
+Models with the type `dfine`, and models that do not use `nchw` or `nhwc` as input tensor, run without slots.
+
 ---
 
 ## Recording
@@ -246,6 +278,13 @@ detect:
   minimum_region: native
   merge_regions: true
   auto_frame_budget: true
+
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+    slots: 0
+    cpu_threads: 4
 
 ffmpeg:
   output_args:

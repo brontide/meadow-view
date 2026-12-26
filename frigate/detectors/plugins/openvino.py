@@ -32,6 +32,19 @@ class OvDetectorConfig(BaseDetectorConfig):
         title="Device Type",
         description="The device to use for OpenVINO inference (e.g. 'CPU', 'GPU', 'NPU').",
     )
+    slots: int = Field(
+        default=1,
+        ge=0,
+        le=16,
+        title="Detection slots",
+        description="Number of detections that run at the same time in this detector. 0 lets OpenVINO choose, 1 runs one after another.",
+    )
+    cpu_threads: int = Field(
+        default=0,
+        ge=0,
+        title="CPU helper threads",
+        description="Number of threads to run additional detections on the CPU while all slots are in use. 0 does not use the CPU.",
+    )
 
 
 class OvDetector(DetectionApi):

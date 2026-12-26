@@ -48,6 +48,19 @@ detect:
   auto_frame_budget: true
 ```
 
+## Detection Slots
+
+Stock Frigate runs one detection at a time in each OpenVINO detector. With this option, one detector runs several at the same time, which is faster than configuring several detectors and needs less memory. If the GPU is busy, the CPU can help.
+
+```yaml
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+    slots: 0 # chosen by OpenVINO
+    cpu_threads: 4 # optional
+```
+
 ## Smooth Recording Playback
 
 Some cameras send frames with uneven timestamps, which makes recordings stutter in the browser. The `-smooth` record presets even them out without re-encoding. They learn the frame rate of each camera, so there is nothing to tune.

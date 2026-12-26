@@ -28,6 +28,7 @@ from frigate.util.builtin import EventsPerSecond, load_labels
 from frigate.util.image import SharedMemoryFrameManager, UntrackedSharedMemory
 from frigate.util.process import FrigateProcess
 
+from .slots_mw import SlotDetectorRunner, uses_slots
 from .util import tensor_transform
 
 logger = logging.getLogger(__name__)
@@ -374,6 +375,17 @@ class ObjectDetectProcess:
         # Async path for MemryX
         if self.detector_config.type == "memryx":
             self.detect_process = AsyncDetectorRunner(
+                f"frigate.detector:{self.name}",
+                self.detection_queue,
+                self.cameras,
+                self.avg_inference_speed,
+                self.detection_start,
+                self.config,
+                self.detector_config,
+                self.stop_event,
+            )
+        elif uses_slots(self.detector_config):
+            self.detect_process = SlotDetectorRunner(
                 f"frigate.detector:{self.name}",
                 self.detection_queue,
                 self.cameras,

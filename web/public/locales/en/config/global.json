@@ -407,6 +407,14 @@
       "device": {
         "label": "Device Type",
         "description": "The device to use for OpenVINO inference (e.g. 'CPU', 'GPU', 'NPU')."
+      },
+      "slots": {
+        "label": "Detection slots",
+        "description": "Number of detections that run at the same time in this detector. 0 lets OpenVINO choose, 1 runs one after another."
+      },
+      "cpu_threads": {
+        "label": "CPU helper threads",
+        "description": "Number of threads to run additional detections on the CPU while all slots are in use. 0 does not use the CPU."
       }
     },
     "rknn": {
