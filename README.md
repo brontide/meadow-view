@@ -1,6 +1,16 @@
-<p align="center">
-  <img align="center" alt="logo" src="docs/static/img/branding/frigate.png">
-</p>
+> **This is an unofficial fork of Frigate NVR. It is not affiliated with, endorsed by, or associated with Frigate, Inc. in any way. "Frigate" and the Frigate logo are trademarks of Frigate, Inc.**
+
+# Meadow-View: Detection Pipeline Enhancements for Frigate
+
+Meadow-View is a patchset on top of Frigate NVR v0.18. All new options are opt-in and the defaults match stock Frigate. See [MEADOWVIEW_CONFIGURATION.md](MEADOWVIEW_CONFIGURATION.md) for the full configuration reference.
+
+## Why Don't You Submit PRs?
+
+The most substantial changes have been explicitly rejected by the upstream maintainers. Selectable motion detectors ([#17049](https://github.com/blakeblackshear/frigate/pull/17049)) and adjustable detector speed warnings ([#22407](https://github.com/blakeblackshear/frigate/pull/22407)) were both declined because upstream does not want more user-configurable options. That is their call to make, so those features live here instead.
+
+Please do not report problems with a Meadow-View build to the Frigate project. Reproduce them on a stock Frigate image first. Meadow-View builds have `-mv-` in the version, for example `0.18.4-mv-bdafb98c9`.
+
+---
 
 # Frigate NVR™ - Realtime Object Detection for IP Cameras
 
