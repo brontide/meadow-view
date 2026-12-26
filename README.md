@@ -24,6 +24,17 @@ ffmpeg:
     record: preset-record-generic-audio-copy-smooth
 ```
 
+## Detector Speed Warnings
+
+The inference times at which the UI reports a detector as slow or very slow can be changed, for hardware that is slower than stock Frigate expects but still keeps up.
+
+```yaml
+ui:
+  inference_threshold:
+    warning: 75
+    error: 150
+```
+
 ## Miscellaneous Fixes
 
 These fixes are backported from Frigate's `dev` branch, so they can be dropped when rebasing onto v0.19. They need no configuration.

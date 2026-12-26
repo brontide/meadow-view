@@ -10,8 +10,13 @@ const ui: SectionConfigOverrides = {
     overrideFields: [],
   },
   global: {
-    fieldOrder: ["timezone", "time_format", "unit_system"],
-    advancedFields: [],
+    fieldOrder: [
+      "timezone",
+      "time_format",
+      "unit_system",
+      "inference_threshold",
+    ],
+    advancedFields: ["inference_threshold"],
     restartRequired: ["unit_system"],
     uiSchema: {
       timezone: {

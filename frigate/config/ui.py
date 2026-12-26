@@ -3,6 +3,7 @@ from enum import Enum
 from pydantic import Field
 
 from .base import FrigateBaseModel
+from .ui_mw import InferenceThresholdConfig
 
 __all__ = ["TimeFormatEnum", "UnitSystemEnum", "UIConfig"]
 
@@ -33,4 +34,9 @@ class UIConfig(FrigateBaseModel):
         default=UnitSystemEnum.metric,
         title="Unit system",
         description="Unit system for display (metric or imperial) used in the UI and MQTT.",
+    )
+    inference_threshold: InferenceThresholdConfig = Field(
+        default_factory=InferenceThresholdConfig,
+        title="Inference thresholds",
+        description="Detector inference times above which the UI shows a warning or an error.",
     )

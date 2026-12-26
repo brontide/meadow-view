@@ -1,4 +1,5 @@
 import useSWR from "swr";
+import { FrigateConfig } from "@/types/frigateConfig";
 import { FrigateStats, GpuInfo, GpuStats } from "@/types/stats";
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { useFrigateStats } from "@/api/ws";
@@ -36,6 +37,7 @@ export default function GeneralMetrics({
   // extra info
   const { t } = useTranslation(["views/system"]);
   const [showVainfo, setShowVainfo] = useState(false);
+  const { data: config } = useSWR<FrigateConfig>("config");
 
   // stats
 
@@ -678,7 +680,9 @@ export default function GeneralMetrics({
                   graphId={`${series.name}-inference`}
                   name={series.name}
                   unit="ms"
-                  threshold={InferenceThreshold}
+                  threshold={
+                    config?.ui?.inference_threshold ?? InferenceThreshold
+                  }
                   updateTimes={updateTimes}
                   data={[series]}
                   isActive={isActive}

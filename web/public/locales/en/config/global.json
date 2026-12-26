@@ -273,6 +273,18 @@
     "unit_system": {
       "label": "Unit system",
       "description": "Unit system for display (metric or imperial) used in the UI and MQTT."
+    },
+    "inference_threshold": {
+      "label": "Inference thresholds",
+      "description": "Detector inference times above which the UI shows a warning or an error.",
+      "warning": {
+        "label": "Warning threshold",
+        "description": "Detector inference time in milliseconds above which the UI shows a warning."
+      },
+      "error": {
+        "label": "Error threshold",
+        "description": "Detector inference time in milliseconds above which the UI shows an error."
+      }
     }
   },
   "detectors": {

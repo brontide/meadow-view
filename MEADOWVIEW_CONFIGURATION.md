@@ -53,6 +53,23 @@ For custom record arguments, append the `-bsf` option from `frigate/ffmpeg_prese
 
 ---
 
+## User Interface
+
+### `inference_threshold`
+
+| | |
+|---|---|
+| **YAML path** | `ui.inference_threshold.warning`, `ui.inference_threshold.error` |
+| **Type** | integer, milliseconds, at least 1 |
+| **Default** | `warning: 50`, `error: 100` (stock Frigate) |
+| **Scope** | global only |
+
+Sets the detector inference time above which the UI reports a detector as slow (`warning`) or very slow (`error`). It applies to the status messages and to the colors of the inference graph on the System metrics page. It does not change detection.
+
+Raise both values on hardware that is slower but still keeps up with the cameras, so that the UI stops reporting a problem.
+
+---
+
 ## Recommended Container Settings
 
 ### `OPENCV_FOR_THREADS_NUM`
@@ -78,4 +95,9 @@ This is an environment variable of the container, not a Frigate config option, a
 ffmpeg:
   output_args:
     record: preset-record-generic-audio-copy-smooth
+
+ui:
+  inference_threshold:
+    warning: 75
+    error: 150
 ```
