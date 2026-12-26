@@ -101,8 +101,8 @@ def capture_frames(
             # don't lock the queue to check, just try since it should rarely be full
             try:
                 # add to the queue
+                # keep the frame mapped, reopening it costs a page fault per page
                 frame_queue.put((frame_name, current_frame.value), False)
-                frame_manager.close(frame_name)
             except queue.Full:
                 # if the queue is full, skip this frame
                 skipped_eps.update()

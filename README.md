@@ -22,6 +22,8 @@ These fixes are backported from Frigate's `dev` branch, so they can be dropped w
 - **Stalled cameras**: ffmpeg is stopped without loading raw frames into memory or competing with the capture thread ([15da89e56](https://github.com/blakeblackshear/frigate/commit/15da89e56), [5d3b955bc](https://github.com/blakeblackshear/frigate/commit/5d3b955bc)).
 - **Clip downloads**: recordings that cause many ffmpeg warnings no longer hang the download ([a16ca285f](https://github.com/blakeblackshear/frigate/commit/a16ca285f)).
 - **Detector restarts**: a detector that recovers while it is being restarted is no longer killed ([8cd36416e](https://github.com/blakeblackshear/frigate/commit/8cd36416e)).
+- **CPU usage**: camera tracking, birdseye, previews, and enrichments run OpenCV on one thread, which uses less CPU for small frames (parts of [bc06b8c75](https://github.com/blakeblackshear/frigate/commit/bc06b8c75) and [b79e04397](https://github.com/blakeblackshear/frigate/commit/b79e04397)).
+- **Frame capture**: frames stay mapped in shared memory instead of being reopened for every frame, which uses about 40% less CPU in the capture processes with 4K detect streams (part of [ff9eb8f18](https://github.com/blakeblackshear/frigate/commit/ff9eb8f18)).
 - **Custom classification**: frames are skipped for cameras without an enabled state model ([ed183877e](https://github.com/blakeblackshear/frigate/commit/ed183877e)).
 - **Tracking details**: seeking stays correct while the annotation offset is adjusted ([fba967c74](https://github.com/blakeblackshear/frigate/commit/fba967c74)).
 - **Recordings API**: the default range is the last hour before the request, not before Frigate started ([9416e74ae](https://github.com/blakeblackshear/frigate/commit/9416e74ae)).
