@@ -170,7 +170,7 @@ Stock Frigate runs one detection at a time in each detector, so the GPU waits wh
 | `slots` | Detections at the same time. `0` lets OpenVINO choose, which is a good start. `1` is the stock behavior. |
 | `cpu_threads` | Also run detections on the CPU with this number of threads, but only while all slots are in use. `0` does not use the CPU. |
 
-The CPU can help an integrated GPU if it supports DL Boost (VNNI). More threads are not always faster, for example if they do not fit on the performance cores.
+The CPU can help an integrated GPU if it supports DL Boost (VNNI). More threads are not always faster, for example if they do not fit on the performance cores. Use the [benchmark](#comparing-detection-slots) to find out if it is worth it.
 
 A detection on the CPU should take less time than there is between two frames, 200 ms at 5 FPS. A camera waits for all regions of a frame, so with `prioritize_regions` a CPU helper with too few threads can delay it more than it helps.
 
@@ -216,6 +216,53 @@ This has two effects:
 - If all cameras are busy, a moving person is checked more often than moving trees. A camera without moving objects can skip detection in every other frame, and only detects motion.
 
 It is only used for cameras with [`auto_frame_budget`](#auto_frame_budget). Other cameras, and cameras that are added while Frigate is running, send one region at a time. It has no effect if more than one detector is configured, or if the model can not be used with [slots](#slots-and-cpu_threads).
+
+### Detector benchmark
+
+Measures how many identical detectors are worth running. It is a command and not a setting, and it never changes the configuration.
+
+```bash
+docker exec frigate python3 -m frigate.detector_benchmark_mw
+```
+
+It loads up to 6 copies of the configured detector, but not more than there are cameras, and measures the throughput with 1, 2, 3, and more of them. This takes one to two minutes. Frigate keeps running, so the load of decoding the camera streams is included, but detection is slower until the test is done. Run it at a quiet time, and again after changing the model or the hardware.
+
+| Option | Description |
+|---|---|
+| `--detector` | Name of the detector to measure, if they are not all the same. The first one is the default. |
+| `--max` | Highest number of detectors to measure. |
+| `--seconds` | Duration of each measurement, 3 seconds by default. Use more if the results vary. |
+| `--modes` | Compare ways to run OpenVINO instead of the number of detectors, see below. |
+| `--model` | Path of another OpenVINO model to measure without changing the configuration, for example with a smaller input size. It must have the same type as the configured model. |
+
+| Column | Description |
+|---|---|
+| `Detections/s` | Throughput of all detectors together. |
+| `Gain` | Additional throughput compared to one detector less. |
+| `Time p50`, `Time p95` | Time for a detection, for half and for 95% of them. It increases with every detector, because they share the hardware. |
+| `Regions per frame` | How many regions each camera can use for a frame if all cameras are busy. |
+
+The recommendation is the smallest number where one more detector adds less than 10%. More detectors than cameras are never useful, because each camera waits for one detection at a time. To use the result, configure that many detectors with the same settings and different names:
+
+```yaml
+detectors:
+  ov_0:
+    type: openvino
+    device: GPU
+  ov_1:
+    type: openvino
+    device: GPU
+```
+
+Only `openvino` and `onnx` detectors can be measured. Other devices, such as a Coral, can only be used by a single process.
+
+#### Comparing detection slots
+
+```bash
+docker exec frigate python3 -m frigate.detector_benchmark_mw --modes
+```
+
+This compares the stock detector with [`slots`](#slots-and-cpu_threads), with and without the CPU, before you change the configuration. It uses the configured number of slots and threads, or the number that OpenVINO suggests and 4 threads. `Time alone` is the time for a detection while nothing else is waiting. It takes about one minute, and a bit longer on slow devices.
 
 ---
 

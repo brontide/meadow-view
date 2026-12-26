@@ -74,6 +74,14 @@ detectors:
     prioritize_regions: true
 ```
 
+## Detector Benchmark
+
+Running several copies of a detector on one GPU helps up to a point, after that they only take turns and use more memory. This command measures it with your model, hardware, and camera images, and recommends how many to configure:
+
+```bash
+docker exec frigate python3 -m frigate.detector_benchmark_mw
+```
+
 ## Smooth Recording Playback
 
 Some cameras send frames with uneven timestamps, which makes recordings stutter in the browser. The `-smooth` record presets even them out without re-encoding. They learn the frame rate of each camera, so there is nothing to tune.
