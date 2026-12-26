@@ -262,6 +262,10 @@
       "label": "Enable motion detection",
       "description": "Enable or disable motion detection for this camera."
     },
+    "method": {
+      "label": "Motion detection method",
+      "description": "Algorithm used to detect motion: improved (the stock Frigate detector), mog2 (general purpose background subtraction, good for outdoor scenes), or knn (background subtraction for scenes with several stable states, uses more CPU)."
+    },
     "threshold": {
       "label": "Motion threshold",
       "description": "Pixel difference threshold used by the motion detector; higher values reduce sensitivity (range 1-255)."

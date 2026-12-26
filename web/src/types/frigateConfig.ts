@@ -116,6 +116,7 @@ export interface CameraConfig {
     frame_height: number;
     improve_contrast: boolean;
     lightning_threshold: number;
+    method: "improved" | "mog2" | "knn";
     skip_motion_threshold: number | null;
     mask: {
       [maskId: string]: {

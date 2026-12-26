@@ -4,6 +4,50 @@ All meadow-view options are **opt-in**. With none of them set, behavior matches 
 
 ---
 
+## Motion Detection
+
+### `method`
+
+| | |
+|---|---|
+| **YAML path** | `motion.method` |
+| **Type** | string enum: `improved`, `mog2` or `knn` |
+| **Default** | `improved` |
+| **Scope** | global or per-camera |
+| **Restart required** | yes |
+
+Selects the motion detection algorithm.
+
+- **`improved`**: The stock Frigate frame-differencing detector.
+- **`mog2`**: OpenCV's MOG2 (Mixture of Gaussians) background subtractor. It builds a statistical model of the background over time and handles shadows and repetitive motion like wind-blown foliage well. A good general-purpose choice for outdoor scenes.
+- **`knn`**: OpenCV's KNN (K-Nearest Neighbors) background subtractor. It compares each pixel to a history of recent samples, so it adapts to backgrounds with several stable states, such as rippling water, flickering monitors, or complex indoor lighting. It uses more CPU than MOG2 and is best used for individual cameras where MOG2 struggles.
+
+```yaml
+motion:
+  method: mog2
+
+cameras:
+  garage:
+    motion:
+      method: knn
+      threshold: 200
+```
+
+The other `motion` options have a slightly different meaning with `mog2` and `knn`:
+
+| Option | Meaning with `mog2` and `knn` |
+|---|---|
+| `threshold` | Squared distance from the background model (`varThreshold` for MOG2, `dist2Threshold` for KNN), not a brightness difference. Higher is less sensitive. The two methods use different scales, so tune this separately for each. OpenCV's own defaults are 16 for MOG2 and 400 for KNN. Frigate limits this option to 255, so start KNN at around 200. |
+| `frame_alpha` | Sets how many frames the background model remembers: `1 / frame_alpha`, limited to 50 through 2000. |
+| `delta_alpha` | Learning rate while the detector is calibrating. |
+| `contour_area` | Relative to a frame height of 100 and scaled to `frame_height`. At `frame_height: 300`, a value of 10 requires 90 pixels. Values tuned for `improved` at a larger `frame_height` are therefore too high. |
+
+`improve_contrast: false` is recommended for `mog2` and `knn`. They already adapt to the noise and brightness of each pixel, and stretching the contrast of the whole frame can hide objects that are brighter than most of the scene.
+
+Changing any `motion` option or mask while Frigate is running makes the detector relearn the background.
+
+---
+
 ## Recording
 
 ### `-smooth` record presets
@@ -92,6 +136,14 @@ This is an environment variable of the container, not a Frigate config option, a
 ## Full Example
 
 ```yaml
+motion:
+  method: mog2
+  threshold: 12
+  frame_alpha: 0.01
+  frame_height: 300
+  contour_area: 10
+  improve_contrast: false
+
 ffmpeg:
   output_args:
     record: preset-record-generic-audio-copy-smooth

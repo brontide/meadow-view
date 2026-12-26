@@ -12,6 +12,7 @@ const motion: SectionConfigOverrides = {
     restartRequired: [],
     fieldOrder: [
       "enabled",
+      "method",
       "threshold",
       "lightning_threshold",
       "skip_motion_threshold",
@@ -47,10 +48,10 @@ const motion: SectionConfigOverrides = {
     ],
   },
   global: {
-    restartRequired: ["frame_height"],
+    restartRequired: ["frame_height", "method"],
   },
   camera: {
-    restartRequired: ["frame_height"],
+    restartRequired: ["frame_height", "method"],
   },
   replay: {
     restartRequired: [],
@@ -66,6 +67,7 @@ const motion: SectionConfigOverrides = {
     },
     hiddenFields: [
       "enabled",
+      "method",
       "enabled_in_config",
       "mask",
       "raw_mask",

@@ -4,6 +4,7 @@ from pydantic import Field, field_serializer
 
 from ..base import FrigateBaseModel
 from .mask import MotionMaskConfig
+from .motion_mw import MotionMethodEnum
 
 __all__ = ["MotionConfig"]
 
@@ -13,6 +14,11 @@ class MotionConfig(FrigateBaseModel):
         default=True,
         title="Enable motion detection",
         description="Enable or disable motion detection for all cameras; can be overridden per-camera.",
+    )
+    method: MotionMethodEnum = Field(
+        default=MotionMethodEnum.improved,
+        title="Motion detection method",
+        description="Algorithm used to detect motion: improved (the stock Frigate detector), mog2 (general purpose background subtraction, good for outdoor scenes), or knn (background subtraction for scenes with several stable states, uses more CPU).",
     )
     threshold: int = Field(
         default=30,

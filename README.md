@@ -14,6 +14,21 @@ The most substantial changes have been explicitly rejected by the upstream maint
 
 Please do not report problems with a Meadow-View build to the Frigate project. Reproduce them on a stock Frigate image first. Meadow-View builds have `-mv-` in the version, for example `0.18.4-mv-bdafb98c9`.
 
+## Background-Subtractor Motion Detection (MOG2 & KNN)
+
+Two alternative motion detectors learn what the background looks like over time, which suppresses shadows, wind-blown foliage, and other persistent noise before regions reach the object detector.
+
+- **MOG2**: a good general-purpose choice, especially for outdoor scenes.
+- **KNN**: uses more CPU but adapts better to rippling water, flickering monitors, or complex indoor lighting. Best used for individual cameras where MOG2 struggles.
+
+```yaml
+motion:
+  method: mog2 # or knn
+  frame_height: 300
+```
+
+Tune `threshold` and `contour_area` after reviewing both daytime and nighttime footage.
+
 ## Smooth Recording Playback
 
 Some cameras send frames with uneven timestamps, which makes recordings stutter in the browser. The `-smooth` record presets even them out without re-encoding. They learn the frame rate of each camera, so there is nothing to tune.
