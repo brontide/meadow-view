@@ -14,6 +14,22 @@ The most substantial changes have been explicitly rejected by the upstream maint
 
 Please do not report problems with a Meadow-View build to the Frigate project. Reproduce them on a stock Frigate image first. Meadow-View builds have `-mv-` in the version, for example `0.18.4-mv-bdafb98c9`.
 
+## Miscellaneous Fixes
+
+These fixes are backported from Frigate's `dev` branch, so they can be dropped when rebasing onto v0.19. They need no configuration.
+
+- **Live view**: the MSE player reconnects after a decode error instead of freezing ([5cbfe3be2](https://github.com/blakeblackshear/frigate/commit/5cbfe3be2)).
+- **Stalled cameras**: ffmpeg is stopped without loading raw frames into memory or competing with the capture thread ([15da89e56](https://github.com/blakeblackshear/frigate/commit/15da89e56), [5d3b955bc](https://github.com/blakeblackshear/frigate/commit/5d3b955bc)).
+- **Clip downloads**: recordings that cause many ffmpeg warnings no longer hang the download ([a16ca285f](https://github.com/blakeblackshear/frigate/commit/a16ca285f)).
+- **Detector restarts**: a detector that recovers while it is being restarted is no longer killed ([8cd36416e](https://github.com/blakeblackshear/frigate/commit/8cd36416e)).
+- **Custom classification**: frames are skipped for cameras without an enabled state model ([ed183877e](https://github.com/blakeblackshear/frigate/commit/ed183877e)).
+- **Tracking details**: seeking stays correct while the annotation offset is adjusted ([fba967c74](https://github.com/blakeblackshear/frigate/commit/fba967c74)).
+- **Recordings API**: the default range is the last hour before the request, not before Frigate started ([9416e74ae](https://github.com/blakeblackshear/frigate/commit/9416e74ae)).
+- **Unavailable recordings API**: a request without a time range covers the last hour instead of failing (part of [410038373](https://github.com/blakeblackshear/frigate/commit/410038373)).
+- **Review thumbnails**: thumbnails are no longer cut off by a stale nginx cache ([8263f13d1](https://github.com/blakeblackshear/frigate/commit/8263f13d1)).
+- **Object tracker**: the state of objects that are no longer tracked is freed (part of [b15caecfc](https://github.com/blakeblackshear/frigate/commit/b15caecfc)).
+- **ffmpeg logs**: output that is not valid UTF-8 no longer stops the log reader (part of [c18ad46ee](https://github.com/blakeblackshear/frigate/commit/c18ad46ee)).
+
 ---
 
 # Frigate NVR™ - Realtime Object Detection for IP Cameras

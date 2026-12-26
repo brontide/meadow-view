@@ -443,6 +443,34 @@ class TestHttpMedia(BaseTestHttp):
             assert response.status_code == 200
             assert response.json() == [{"start_time": 1010, "end_time": 1030}]
 
+    def test_recordings_unavailable_defaults_to_the_last_hour(self):
+        """Omitting the time range reports gaps from the last hour."""
+        now = datetime.now().timestamp()
+
+        with AuthTestClient(self.app) as client:
+            # cover the last hour except for a gap between 600s and 300s ago
+            for rec_id, start, end in (
+                ("before_gap", now - 4000, now - 600),
+                ("after_gap", now - 300, now + 60),
+            ):
+                Recordings.insert(
+                    id=rec_id,
+                    path=f"/media/recordings/{rec_id}.mp4",
+                    camera="front_door",
+                    start_time=start,
+                    end_time=end,
+                    duration=end - start,
+                    motion=0,
+                ).execute()
+
+            response = client.get("/recordings/unavailable")
+
+            assert response.status_code == 200
+            gaps = response.json()
+            assert len(gaps) == 1
+            self.assertAlmostEqual(gaps[0]["start_time"], now - 600, delta=60)
+            self.assertAlmostEqual(gaps[0]["end_time"], now - 300, delta=60)
+
     def test_recordings_unavailable_merges_overlapping_recordings(self):
         """Overlapping recordings are merged so no false gap is reported."""
         with AuthTestClient(self.app) as client:
