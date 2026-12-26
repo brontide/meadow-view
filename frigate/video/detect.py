@@ -40,7 +40,6 @@ from frigate.util.object import (
     get_cluster_candidates,
     get_cluster_region,
     get_cluster_region_from_grid,
-    get_min_region_size,
     get_startup_regions,
     inside_any,
     intersects_any,
@@ -49,6 +48,7 @@ from frigate.util.object import (
 )
 from frigate.util.process import FrigateProcess
 from frigate.util.time import get_tomorrow_at_time
+from frigate.video.regions_mw import get_region_min_size, plan_regions
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +214,9 @@ def process_frames(
     stationary_frame_counter = 0
     camera_enabled = True
 
-    region_min_size = get_min_region_size(model_config)
+    region_min_size = get_region_min_size(
+        model_config, camera_config.detect.minimum_region
+    )
 
     attributes_map = model_config.attributes_map
     all_attributes = model_config.all_attributes
@@ -386,6 +388,15 @@ def process_frames(
                         for candidate in motion_clusters
                     ]
                     regions += motion_regions
+
+            if camera_config.detect.merge_regions:
+                ignore_motion = motion_detector.is_calibrating() or ptz_moving
+                regions = plan_regions(
+                    frame_shape,
+                    region_min_size,
+                    object_boxes,
+                    [] if ignore_motion else motion_boxes,
+                )
 
             # if starting up, get the next startup scan region
             if startup_scan:

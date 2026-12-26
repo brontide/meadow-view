@@ -59,7 +59,9 @@ export interface CameraConfig {
     fps: number;
     height: number;
     max_disappeared: number;
+    merge_regions: boolean;
     min_initialized: number;
+    minimum_region: "auto" | "native";
     stationary: {
       interval: number;
       max_frames: {

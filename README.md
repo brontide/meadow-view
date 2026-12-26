@@ -29,6 +29,16 @@ motion:
 
 Tune `threshold` and `contour_area` after reviewing both daytime and nighttime footage.
 
+## Native Resolution Detection Regions
+
+Stock Frigate sends many small regions to the object detector and enlarges them to the model size, which also enlarges noise. These options group motion and tracked objects into as few regions as possible and send them at their original resolution. A region is only scaled down when a single object does not fit.
+
+```yaml
+detect:
+  minimum_region: native
+  merge_regions: true
+```
+
 ## Smooth Recording Playback
 
 Some cameras send frames with uneven timestamps, which makes recordings stutter in the browser. The `-smooth` record presets even them out without re-encoding. They learn the frame rate of each camera, so there is nothing to tune.

@@ -1,6 +1,7 @@
 from pydantic import Field, model_validator
 
 from ..base import FrigateBaseModel
+from .detect_mw import MinimumRegionEnum
 
 __all__ = ["DetectConfig", "StationaryConfig", "StationaryMaxFramesConfig"]
 
@@ -85,6 +86,16 @@ class DetectConfig(FrigateBaseModel):
         default=0,
         title="Annotation offset",
         description="Milliseconds to shift detect annotations to better align timeline bounding boxes with recordings; can be positive or negative.",
+    )
+    minimum_region: MinimumRegionEnum = Field(
+        default=MinimumRegionEnum.auto,
+        title="Minimum region size",
+        description="Smallest area of the frame that is sent to the object detector. auto (the stock Frigate behavior) allows small areas to be enlarged to the model size, native always uses at least the model size so that nothing is enlarged.",
+    )
+    merge_regions: bool = Field(
+        default=False,
+        title="Merge regions",
+        description="Group motion and tracked objects into as few detection regions as possible instead of using the stock region selection. Works best with the native minimum region size.",
     )
 
     @model_validator(mode="after")

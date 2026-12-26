@@ -137,6 +137,14 @@
     "annotation_offset": {
       "label": "Annotation offset",
       "description": "Milliseconds to shift detect annotations to better align timeline bounding boxes with recordings; can be positive or negative."
+    },
+    "minimum_region": {
+      "label": "Minimum region size",
+      "description": "Smallest area of the frame that is sent to the object detector. auto (the stock Frigate behavior) allows small areas to be enlarged to the model size, native always uses at least the model size so that nothing is enlarged."
+    },
+    "merge_regions": {
+      "label": "Merge regions",
+      "description": "Group motion and tracked objects into as few detection regions as possible instead of using the stock region selection. Works best with the native minimum region size."
     }
   },
   "face_recognition": {

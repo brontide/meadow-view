@@ -48,6 +48,52 @@ Changing any `motion` option or mask while Frigate is running makes the detector
 
 ---
 
+## Object Detection
+
+`minimum_region` and `merge_regions` decide which parts of the frame are sent to the object detector. Used together, they send as few regions as possible and avoid resizing them, so the model sees the original pixels.
+
+```yaml
+detect:
+  minimum_region: native
+  merge_regions: true
+```
+
+### `minimum_region`
+
+| | |
+|---|---|
+| **YAML path** | `detect.minimum_region` |
+| **Type** | string enum: `auto` or `native` |
+| **Default** | `auto` |
+| **Scope** | global or per-camera |
+| **Restart required** | yes |
+
+Controls the smallest area of the frame that is sent to the object detector.
+
+- **`auto`**: Stock Frigate behavior. Regions can be as small as 320 pixels, so with a 640 pixel model they are enlarged to twice their size. That also enlarges noise, which can cause false positives.
+- **`native`**: Regions are never smaller than the model input size, so nothing is enlarged. Recommended for models that handle small objects well.
+
+### `merge_regions`
+
+| | |
+|---|---|
+| **YAML path** | `detect.merge_regions` |
+| **Type** | boolean |
+| **Default** | `false` |
+| **Scope** | global or per-camera |
+| **Restart required** | no |
+
+Replaces the stock region selection for motion and tracked objects:
+
+1. Motion boxes that are close together relative to their size are grouped, so a moving object is not cut apart. Scattered motion is not grouped if that would require scaling the region down by more than 1.25x.
+2. Every object that is being tracked, or that was detected in the previous frame but is not tracked yet, is always covered by a region so that it can be confirmed. Objects that Frigate considers stationary are skipped until they are due for a check or something moves near them, as in stock Frigate.
+3. Objects and motion are padded for context and then covered with the fewest regions of the minimum size.
+4. An object or area of motion that is too large for one region gets a single larger region that is scaled down. Small objects inside of it still get their own region.
+
+The scan of commonly used regions when a camera starts is unchanged. The historical region size grid is only used for that scan.
+
+---
+
 ## Recording
 
 ### `-smooth` record presets
@@ -143,6 +189,10 @@ motion:
   frame_height: 300
   contour_area: 10
   improve_contrast: false
+
+detect:
+  minimum_region: native
+  merge_regions: true
 
 ffmpeg:
   output_args:
