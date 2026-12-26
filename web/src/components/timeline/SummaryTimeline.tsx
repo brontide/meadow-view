@@ -173,6 +173,7 @@ export function SummaryTimeline({
       content.addEventListener("scroll", handleScroll);
 
       return () => {
+        observer.current?.disconnect();
         content.removeEventListener("scroll", handleScroll);
       };
     }

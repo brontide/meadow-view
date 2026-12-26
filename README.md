@@ -32,6 +32,8 @@ These fixes are backported from Frigate's `dev` branch, so they can be dropped w
 - **Object tracker**: the state of objects that are no longer tracked is freed (part of [b15caecfc](https://github.com/blakeblackshear/frigate/commit/b15caecfc)).
 - **ffmpeg logs**: output that is not valid UTF-8 no longer stops the log reader (part of [c18ad46ee](https://github.com/blakeblackshear/frigate/commit/c18ad46ee)).
 
+One more fix is not a backport, but `dev` no longer needs it either: the review timeline does not leave a resize observer behind each time it updates.
+
 ---
 
 # Frigate NVR™ - Realtime Object Detection for IP Cameras
