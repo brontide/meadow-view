@@ -14,6 +14,7 @@ from frigate.const import (
     FFMPEG_HWACCEL_VULKAN,
     LIBAVFORMAT_VERSION_MAJOR,
 )
+from frigate.ffmpeg_presets_mw import smooth_record_presets
 from frigate.util.services import vainfo_hwaccel
 from frigate.version import VERSION
 
@@ -532,6 +533,7 @@ PRESETS_RECORD_OUTPUT = {
         "aac",
     ],
 }
+PRESETS_RECORD_OUTPUT |= smooth_record_presets(PRESETS_RECORD_OUTPUT)
 
 
 def parse_preset_output_record(arg: Any, force_record_hvc1: bool) -> list[str] | None:

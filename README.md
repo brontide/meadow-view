@@ -14,6 +14,16 @@ The most substantial changes have been explicitly rejected by the upstream maint
 
 Please do not report problems with a Meadow-View build to the Frigate project. Reproduce them on a stock Frigate image first. Meadow-View builds have `-mv-` in the version, for example `0.18.4-mv-bdafb98c9`.
 
+## Smooth Recording Playback
+
+Some cameras send frames with uneven timestamps, which makes recordings stutter in the browser. The `-smooth` record presets even them out without re-encoding. They learn the frame rate of each camera, so there is nothing to tune.
+
+```yaml
+ffmpeg:
+  output_args:
+    record: preset-record-generic-audio-copy-smooth
+```
+
 ## Miscellaneous Fixes
 
 These fixes are backported from Frigate's `dev` branch, so they can be dropped when rebasing onto v0.19. They need no configuration.

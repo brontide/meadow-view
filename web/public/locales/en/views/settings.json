@@ -1554,6 +1554,9 @@
         "preset-record-generic": "Record (Generic, no audio)",
         "preset-record-generic-audio-copy": "Record (Generic + Copy Audio)",
         "preset-record-generic-audio-aac": "Record (Generic + Audio to AAC)",
+        "preset-record-generic-smooth": "Record (Generic, no audio, smooth timestamps)",
+        "preset-record-generic-audio-copy-smooth": "Record (Generic + Copy Audio, smooth timestamps)",
+        "preset-record-generic-audio-aac-smooth": "Record (Generic + Audio to AAC, smooth timestamps)",
         "preset-record-mjpeg": "Record - MJPEG Cameras",
         "preset-record-jpeg": "Record - JPEG Cameras",
         "preset-record-ubiquiti": "Record - Ubiquiti Cameras"

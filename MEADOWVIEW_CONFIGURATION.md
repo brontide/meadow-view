@@ -4,6 +4,55 @@ All meadow-view options are **opt-in**. With none of them set, behavior matches 
 
 ---
 
+## Recording
+
+### `-smooth` record presets
+
+| | |
+|---|---|
+| **YAML path** | `ffmpeg.output_args.record` |
+| **Type** | string, one of the presets below |
+| **Default** | `preset-record-generic-audio-aac` (stock Frigate) |
+| **Scope** | global or per-camera |
+| **Restart required** | yes |
+
+Fixes recordings that stutter during playback because the camera sends frames with uneven timestamps. The video is not re-encoded and no frames are added or dropped.
+
+| Preset | Same as the stock preset, with smooth timestamps |
+|---|---|
+| `preset-record-generic-smooth` | `preset-record-generic` (no audio) |
+| `preset-record-generic-audio-copy-smooth` | `preset-record-generic-audio-copy` |
+| `preset-record-generic-audio-aac-smooth` | `preset-record-generic-audio-aac` |
+
+```yaml
+ffmpeg:
+  output_args:
+    record: preset-record-generic-audio-copy-smooth
+```
+
+There is nothing to tune per camera. The frame rate and audio sample rate are learned from each stream, so the same preset can be used globally, and it has little effect on cameras that already have even timestamps.
+
+The default `input_args` (`preset-rtsp-generic`) can be kept. It replaces the camera's timestamps with the time each frame arrived, which adds network jitter, but the smooth presets remove that as well. With `preset-rtsp-restream` the result is slightly smoother on some cameras, by a few milliseconds per frame.
+
+How it behaves:
+
+- Each frame is placed one average frame period after the previous one, and 5% of the difference from the original timestamp is corrected per frame. Recordings therefore stay in sync with real time, and audio stays in sync with video.
+- The period is learned during the first 50 frames after ffmpeg starts, so the first few seconds can still be uneven.
+- When more than a second of video is missing, the gap is kept and the period is learned again. This can also happen once, as a jump of about a second, when a camera lowers its frame rate a lot, for example at night.
+- When the clock of a camera jumps, which can happen each time it reconnects, the recording continues from the previous frame. With the stock presets and `preset-rtsp-restream`, a jump can leave recordings unplayable until ffmpeg restarts.
+- Only new recordings are affected.
+
+To check whether a camera needs this, compare the time between frames in one of its recordings. Even spacing means it does not:
+
+```bash
+docker exec frigate /usr/lib/ffmpeg/8.0/bin/ffprobe -v error -select_streams v \
+  -show_entries packet=duration_time -of csv=p=0 /media/frigate/recordings/<date>/<hour>/<camera>/<file>.mp4
+```
+
+For custom record arguments, append the `-bsf` option from `frigate/ffmpeg_presets_mw.py` to them.
+
+---
+
 ## Recommended Container Settings
 
 ### `OPENCV_FOR_THREADS_NUM`
@@ -20,3 +69,13 @@ services:
 ```
 
 This is an environment variable of the container, not a Frigate config option, and is not set by default. These remaining tasks run less often, so expect a small saving. Large snapshots can take a few milliseconds longer.
+
+---
+
+## Full Example
+
+```yaml
+ffmpeg:
+  output_args:
+    record: preset-record-generic-audio-copy-smooth
+```
