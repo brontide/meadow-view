@@ -97,6 +97,11 @@ class DetectConfig(FrigateBaseModel):
         title="Merge regions",
         description="Group motion and tracked objects into as few detection regions as possible instead of using the stock region selection. Works best with the native minimum region size.",
     )
+    auto_frame_budget: bool = Field(
+        default=False,
+        title="Automatic frame budget",
+        description="Limit the detection regions of each frame to what the detector can handle at the detect FPS. The most important regions run first, the others are deferred to the next frames instead of skipping whole frames.",
+    )
 
     @model_validator(mode="after")
     def validate_dimensions(self) -> "DetectConfig":

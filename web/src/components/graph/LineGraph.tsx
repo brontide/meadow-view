@@ -10,7 +10,7 @@ import { MdCircle } from "react-icons/md";
 import useSWR from "swr";
 import { useTimeFormat } from "@/hooks/use-date-utils";
 
-const GRAPH_COLORS = ["#5C7CFA", "#ED5CFA", "#FAD75C"];
+const GRAPH_COLORS = ["#5C7CFA", "#ED5CFA", "#FAD75C", "#5CFAC8"];
 
 type CameraLineGraphProps = {
   graphId: string;

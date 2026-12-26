@@ -84,8 +84,9 @@ from frigate.track.object_processing import TrackedObjectProcessor
 from frigate.util.builtin import empty_and_close_queue
 from frigate.util.image import UntrackedSharedMemory
 from frigate.util.process import FrigateProcess
-from frigate.util.services import set_file_limit
+from frigate.util.services import calculate_shm_requirements, set_file_limit
 from frigate.version import VERSION
+from frigate.video.budget_mw import get_frame_queue_size
 from frigate.watchdog import FrigateWatchdog
 
 logger = logging.getLogger(__name__)
@@ -152,8 +153,16 @@ class FrigateApp:
 
     def init_camera_metrics(self) -> None:
         # create camera_metrics
+        shm_frame_count = calculate_shm_requirements(self.config).get(
+            "shm_frame_count", 0
+        )
         for camera_name in self.config.cameras.keys():
-            self.camera_metrics[camera_name] = CameraMetrics(self.metrics_manager)
+            self.camera_metrics[camera_name] = CameraMetrics(
+                self.metrics_manager,
+                get_frame_queue_size(
+                    self.config.cameras[camera_name].detect, shm_frame_count
+                ),
+            )
             self.ptz_metrics[camera_name] = PTZMetrics(
                 autotracker_enabled=self.config.cameras[
                     camera_name

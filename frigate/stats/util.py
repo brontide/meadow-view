@@ -398,6 +398,8 @@ def stats_snapshot(
             "camera_fps": round(camera_stats.camera_fps.value, 2),
             "process_fps": round(camera_stats.process_fps.value, 2),
             "skipped_fps": round(camera_stats.skipped_fps.value, 2),
+            "deferred_fps": round(camera_stats.deferred_fps.value, 2),
+            "deferred_regions": camera_stats.deferred_regions.value,
             "detection_fps": round(camera_stats.detection_fps.value, 2),
             "detection_enabled": camera_config.detect.enabled,
             "pid": pid,

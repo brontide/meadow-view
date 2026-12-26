@@ -11,6 +11,8 @@ class CameraMetrics:
     detection_frame: ValueProxy[float]
     process_fps: ValueProxy[float]
     skipped_fps: ValueProxy[float]
+    deferred_fps: ValueProxy[float]
+    deferred_regions: ValueProxy[int]
     read_start: ValueProxy[float]
     audio_rms: ValueProxy[float]
     audio_dBFS: ValueProxy[float]
@@ -23,17 +25,19 @@ class CameraMetrics:
     reconnects_last_hour: ValueProxy[int]
     stalls_last_hour: ValueProxy[int]
 
-    def __init__(self, manager: SyncManager):
+    def __init__(self, manager: SyncManager, frame_queue_size: int = 2):
         self.camera_fps = manager.Value("d", 0)
         self.detection_fps = manager.Value("d", 0)
         self.detection_frame = manager.Value("d", 0)
         self.process_fps = manager.Value("d", 0)
         self.skipped_fps = manager.Value("d", 0)
+        self.deferred_fps = manager.Value("d", 0)
+        self.deferred_regions = manager.Value("i", 0)
         self.read_start = manager.Value("d", 0)
         self.audio_rms = manager.Value("d", 0)
         self.audio_dBFS = manager.Value("d", 0)
 
-        self.frame_queue = manager.Queue(maxsize=2)
+        self.frame_queue = manager.Queue(maxsize=frame_queue_size)
 
         self.process_pid = manager.Value("i", 0)
         self.capture_process_pid = manager.Value("i", 0)

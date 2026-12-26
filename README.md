@@ -39,6 +39,15 @@ detect:
   merge_regions: true
 ```
 
+## Automatic Frame Budget
+
+When there is more motion than the object detector can handle, for example trees in a storm, stock Frigate skips whole frames. This option keeps processing the frames, runs the most important regions first, and defers the others to the next frames. It also keeps up to 2 seconds of frames that arrive at once after a camera stream stalled, so that moving objects are not split into several. It adapts to the speed of the detector, and deferred regions are reported in the system metrics, the stats API, Prometheus, and the log.
+
+```yaml
+detect:
+  auto_frame_budget: true
+```
+
 ## Smooth Recording Playback
 
 Some cameras send frames with uneven timestamps, which makes recordings stutter in the browser. The `-smooth` record presets even them out without re-encoding. They learn the frame rate of each camera, so there is nothing to tune.

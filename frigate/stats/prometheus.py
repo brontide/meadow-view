@@ -106,6 +106,11 @@ class CustomCollector:
             "Frames per second skip for processing by frigate.",
             labels=["camera_name"],
         )
+        deferred_regions = CounterMetricFamily(
+            "frigate_deferred_regions",
+            "Detection regions deferred because of the frame budget.",
+            labels=["camera_name"],
+        )
 
         # read camera stats assuming version < frigate:0.13.0-beta3
         cameras = stats
@@ -125,6 +130,9 @@ class CustomCollector:
             self.add_metric(detection_fps, [camera_name], camera_stats, "detection_fps")
             self.add_metric(process_fps, [camera_name], camera_stats, "process_fps")
             self.add_metric(skipped_fps, [camera_name], camera_stats, "skipped_fps")
+            self.add_metric(
+                deferred_regions, [camera_name], camera_stats, "deferred_regions"
+            )
 
             self.add_metric_process(
                 cpu_usages_metric,
@@ -195,6 +203,7 @@ class CustomCollector:
         yield detection_fps
         yield process_fps
         yield skipped_fps
+        yield deferred_regions
 
         # bandwidth stats
         bandwidth_usages = GaugeMetricFamily(

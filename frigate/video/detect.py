@@ -48,6 +48,7 @@ from frigate.util.object import (
 )
 from frigate.util.process import FrigateProcess
 from frigate.util.time import get_tomorrow_at_time
+from frigate.video.budget_mw import RegionScheduler
 from frigate.video.regions_mw import get_region_min_size, plan_regions
 
 logger = logging.getLogger(__name__)
@@ -211,6 +212,7 @@ def process_frames(
     fps_tracker.start()
 
     startup_scan = True
+    region_scheduler = RegionScheduler(camera_config.name, camera_metrics)
     stationary_frame_counter = 0
     camera_enabled = True
 
@@ -232,6 +234,7 @@ def process_frames(
         ]
 
     while not stop_event.is_set():
+        region_scheduler.end_frame()
         updated_configs = config_subscriber.check_for_updates()
 
         if "enabled" in updated_configs:
@@ -285,6 +288,10 @@ def process_frames(
                 break
             continue
 
+        region_scheduler.start_frame(
+            camera_config.detect.fps,
+            frame_queue.qsize() if camera_config.detect.auto_frame_budget else 0,
+        )
         camera_metrics.detection_frame.value = frame_time
         ptz_metrics.frame_time.value = frame_time
 
@@ -304,6 +311,7 @@ def process_frames(
 
         # if detection is disabled
         if not camera_config.detect.enabled:
+            region_scheduler.reset()
             object_tracker.match_and_update(frame_name, frame_time, [])
         else:
             # get stationary object ids
@@ -330,6 +338,15 @@ def process_frames(
                     )
                 ]
 
+            # the startup scan is only done once, so it always runs completely
+            limit_regions = camera_config.detect.auto_frame_budget and not startup_scan
+            if limit_regions:
+                stationary_object_ids = region_scheduler.retry_rechecks(
+                    stationary_object_ids
+                )
+            else:
+                region_scheduler.reset()
+
             # get tracked object boxes that aren't stationary
             tracked_object_boxes = [
                 (
@@ -342,7 +359,11 @@ def process_frames(
                 for obj in object_tracker.tracked_objects.values()
                 if obj["id"] not in stationary_object_ids
             ]
-            object_boxes = tracked_object_boxes + object_tracker.untracked_object_boxes
+            object_boxes = (
+                tracked_object_boxes
+                + object_tracker.untracked_object_boxes
+                + region_scheduler.unconfirmed
+            )
 
             # get consolidated regions for tracked objects
             regions = [
@@ -406,6 +427,16 @@ def process_frames(
                     regions.append(region)
                 startup_scan = False
 
+            if limit_regions:
+                region_scheduler.prioritize(
+                    regions,
+                    object_tracker,
+                    stationary_object_ids,
+                    camera_config.detect.stationary.threshold,
+                    [] if motion_detector.is_calibrating() else motion_boxes,
+                    getattr(motion_detector, "texture_change", None),
+                )
+
             # resize regions and detect
             # seed with stationary objects
             detections = [
@@ -421,7 +452,7 @@ def process_frames(
                 if obj["id"] in stationary_object_ids
             ]
 
-            for region in regions:
+            for region in region_scheduler.run() if limit_regions else regions:
                 detections.extend(
                     detect(
                         camera_config.detect,
@@ -434,10 +465,14 @@ def process_frames(
                     )
                 )
 
+            if limit_regions:
+                regions, unchecked_objects = region_scheduler.finish()
+                detections.extend(unchecked_objects)
+
             consolidated_detections = reduce_detections(frame_shape, detections)
 
             # if detection was run on this frame, consolidate
-            if len(regions) > 0:
+            if len(regions) > 0 or (limit_regions and region_scheduler.is_motion_only):
                 tracked_detections = [
                     d for d in consolidated_detections if d[0] not in all_attributes
                 ]

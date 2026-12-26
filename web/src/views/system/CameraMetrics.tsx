@@ -55,7 +55,7 @@ export default function CameraMetrics({
     [
       "stats/history",
       {
-        keys: "cameras.camera_fps,cameras.detection_fps,cameras.skipped_fps,cameras.ffmpeg_cpu,cameras.capture_cpu,cameras.detect_cpu,cameras.connection_quality,cameras.expected_fps,cameras.reconnects_last_hour,cameras.stalls_last_hour,camera_fps,detection_fps,skipped_fps,service.last_updated",
+        keys: "cameras.camera_fps,cameras.detection_fps,cameras.skipped_fps,cameras.deferred_fps,cameras.ffmpeg_cpu,cameras.capture_cpu,cameras.detect_cpu,cameras.connection_quality,cameras.expected_fps,cameras.reconnects_last_hour,cameras.stalls_last_hour,camera_fps,detection_fps,skipped_fps,service.last_updated",
       },
     ],
     {
@@ -256,6 +256,14 @@ export default function CameraMetrics({
             }),
             data: [],
           };
+          if (config?.cameras[key]?.detect.auto_frame_budget) {
+            series[key]["deferred"] = {
+              name: t("cameras.label.cameraDeferredRegionsPerSecond", {
+                camName: camName,
+              }),
+              data: [],
+            };
+          }
         }
 
         series[key]["fps"].data.push({
@@ -270,10 +278,14 @@ export default function CameraMetrics({
           x: statsIdx,
           y: camStats.skipped_fps,
         });
+        series[key]["deferred"]?.data.push({
+          x: statsIdx,
+          y: camStats.deferred_fps ?? 0,
+        });
       });
     });
     return series;
-  }, [getCameraName, statsHistory, t]);
+  }, [config, getCameraName, statsHistory, t]);
 
   useEffect(() => {
     if (!showCameraInfoDialog) {
@@ -405,7 +417,14 @@ export default function CameraMetrics({
                             <CameraLineGraph
                               graphId={`${camera.name}-dps`}
                               unit=""
-                              dataLabels={["camera", "detect", "skipped"]}
+                              dataLabels={[
+                                "camera",
+                                "detect",
+                                "skipped",
+                                ...(camera.detect.auto_frame_budget
+                                  ? ["deferred"]
+                                  : []),
+                              ]}
                               updateTimes={updateTimes}
                               data={Object.values(
                                 cameraFpsSeries[camera.name] || {},

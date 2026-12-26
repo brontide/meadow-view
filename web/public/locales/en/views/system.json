@@ -194,6 +194,7 @@
       "camera": "camera",
       "detect": "detect",
       "skipped": "skipped",
+      "deferred": "deferred",
       "ffmpeg": "FFmpeg",
       "capture": "capture",
       "overallFramesPerSecond": "overall frames per second",
@@ -205,7 +206,8 @@
       "cameraGpu": "{{camName}} GPU",
       "cameraFramesPerSecond": "{{camName}} frames per second",
       "cameraDetectionsPerSecond": "{{camName}} detections per second",
-      "cameraSkippedDetectionsPerSecond": "{{camName}} skipped detections per second"
+      "cameraSkippedDetectionsPerSecond": "{{camName}} skipped detections per second",
+      "cameraDeferredRegionsPerSecond": "{{camName}} deferred regions per second"
     },
     "connectionQuality": {
       "title": "Connection Quality",

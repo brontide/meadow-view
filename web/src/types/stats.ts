@@ -24,6 +24,8 @@ export type CameraStats = {
   pid: number;
   process_fps: number;
   skipped_fps: number;
+  deferred_fps?: number;
+  deferred_regions?: number;
   connection_quality: "excellent" | "fair" | "poor" | "unusable";
   expected_fps: number;
   reconnects_last_hour: number;

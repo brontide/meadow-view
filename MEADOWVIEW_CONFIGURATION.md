@@ -92,6 +92,58 @@ Replaces the stock region selection for motion and tracked objects:
 
 The scan of commonly used regions when a camera starts is unchanged. The historical region size grid is only used for that scan.
 
+### `auto_frame_budget`
+
+| | |
+|---|---|
+| **YAML path** | `detect.auto_frame_budget` |
+| **Type** | boolean |
+| **Default** | `false` |
+| **Scope** | global or per-camera |
+| **Restart required** | yes, for the longer frame queue |
+
+```yaml
+detect:
+  auto_frame_budget: true
+```
+
+A camera runs its regions one after another. When there are more regions than the detector can handle before the next frame arrives, stock Frigate skips whole frames, and then nothing in them is tracked. With this option, the frames are still processed, but only the most important regions are run. The others are deferred to the next frames.
+
+There is nothing to tune. Each camera measures how long a region takes, including the time spent waiting for a detector that is busy with other cameras. Each frame may use the time between two frames (`1 / fps`). Unused time is saved for bursts, up to one additional frame.
+
+Regions are run in this order. At least one is run for every frame, or for every other frame while a camera catches up:
+
+1. New objects that still need to be confirmed.
+2. Objects that are being tracked.
+3. Motion. With `mog2` and `knn`, motion that looks the least like the background goes first. Headlights and shadows change the brightness of a surface but not its pattern, so they are looked at after people and cars. With `improved`, the largest motion goes first.
+4. Objects that were looked for but not found, since they may have left.
+5. Regular checks of stationary objects.
+
+A deferred region becomes more urgent with every frame, so a tree that is always moving cannot keep a person from being detected. Objects in deferred regions are not treated as missing, so they do not expire.
+
+It works with both the stock region selection and `merge_regions`, but `merge_regions` needs fewer regions to begin with.
+
+#### Stalled camera streams
+
+Frames can also be lost when the detector is fast enough. If the stream of a camera stalls, for example because of a bad cable or a weak wireless connection, the delayed frames arrive all at once. Stock Frigate lets two frames wait and skips the others, so a person or car seems to jump, and the tracker reports it as a new object.
+
+With this option, up to 2 seconds of frames can wait (10 frames at 5 FPS). While more than one frame is waiting, each frame gets less time and only runs its most important regions, so the camera catches up. If there is no time left at all, every other frame only detects motion, and the tracker predicts where the objects are. Longer stalls can still split an object into several. The queue is limited to a quarter of the frames that fit into shared memory, so if `/dev/shm` is too small, fewer frames can wait.
+
+`skipped_fps` shows the frames that were lost anyway.
+
+#### Monitoring
+
+Deferred regions mean that the detector cannot keep up with everything that moves. A few during a storm are harmless, but if they are common, consider a faster detector, a lower detect resolution, or a motion mask.
+
+| Where | What |
+|---|---|
+| **System metrics > Cameras** | `deferred` line in the Frames / Detections graph, only for cameras that use this option |
+| **`/api/stats`** and MQTT `frigate/stats` | `deferred_fps`: regions deferred per second, `deferred_regions`: total since Frigate was started, both per camera |
+| **`/api/metrics`** (Prometheus) | `frigate_deferred_regions_total` |
+| **Log** | One warning per minute and camera while regions are being deferred, for example: `front: deferred 98 detection regions in the last 60 seconds, longest wait 3 frames, 51 ms per region` |
+
+`deferred_regions` counts a region again for every frame it is deferred.
+
 ---
 
 ## Recording
@@ -193,6 +245,7 @@ motion:
 detect:
   minimum_region: native
   merge_regions: true
+  auto_frame_budget: true
 
 ffmpeg:
   output_args:
