@@ -25,7 +25,13 @@ class CameraMetrics:
     reconnects_last_hour: ValueProxy[int]
     stalls_last_hour: ValueProxy[int]
 
-    def __init__(self, manager: SyncManager, frame_queue_size: int = 2):
+    def __init__(
+        self,
+        manager: SyncManager,
+        frame_queue_size: int = 2,
+        uses_region_list: bool = False,
+    ):
+        self.uses_region_list = uses_region_list
         self.camera_fps = manager.Value("d", 0)
         self.detection_fps = manager.Value("d", 0)
         self.detection_frame = manager.Value("d", 0)

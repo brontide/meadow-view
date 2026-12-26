@@ -45,6 +45,11 @@ class OvDetectorConfig(BaseDetectorConfig):
         title="CPU helper threads",
         description="Number of threads to run additional detections on the CPU while all slots are in use. 0 does not use the CPU.",
     )
+    prioritize_regions: bool = Field(
+        default=False,
+        title="Prioritize regions",
+        description="Run the most important regions of all cameras first, instead of in the order of the requests. Only used for cameras with an automatic frame budget, and with a single detector.",
+    )
 
 
 class OvDetector(DetectionApi):

@@ -61,6 +61,19 @@ detectors:
     cpu_threads: 4 # optional
 ```
 
+## Region Priority
+
+Stock Frigate runs detections in the order in which the cameras ask for them. With this option, the detector picks the most important region of all cameras instead, so a person on one camera goes before moving trees on the others. A single busy camera can also use all detection slots. It needs a single OpenVINO detector and `auto_frame_budget`.
+
+```yaml
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+    slots: 0
+    prioritize_regions: true
+```
+
 ## Smooth Recording Playback
 
 Some cameras send frames with uneven timestamps, which makes recordings stutter in the browser. The `-smooth` record presets even them out without re-encoding. They learn the frame rate of each camera, so there is nothing to tune.

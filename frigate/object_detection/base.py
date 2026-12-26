@@ -28,7 +28,7 @@ from frigate.util.builtin import EventsPerSecond, load_labels
 from frigate.util.image import SharedMemoryFrameManager, UntrackedSharedMemory
 from frigate.util.process import FrigateProcess
 
-from .slots_mw import SlotDetectorRunner, uses_slots
+from .slots_mw import get_slot_runner, uses_slots
 from .util import tensor_transform
 
 logger = logging.getLogger(__name__)
@@ -385,7 +385,7 @@ class ObjectDetectProcess:
                 self.stop_event,
             )
         elif uses_slots(self.detector_config):
-            self.detect_process = SlotDetectorRunner(
+            self.detect_process = get_slot_runner(self.config)(
                 f"frigate.detector:{self.name}",
                 self.detection_queue,
                 self.cameras,

@@ -7,6 +7,7 @@ from typing import Any
 
 from frigate.camera import CameraMetrics
 from frigate.config.camera.detect import DetectConfig
+from frigate.object_detection.region_list_mw import RegionListClient
 from frigate.track import ObjectTracker
 from frigate.util.builtin import EventsPerSecond
 from frigate.util.object import intersects_any
@@ -34,6 +35,8 @@ REGION_TIME_WEIGHT = 0.2
 NEW_OBJECT_DELAY = -100
 OBJECT_DELAY = 0
 MOTION_DELAY = 2
+# regions of all cameras compete in a region list, so objects stay ahead for longer
+LIST_OBJECT_DELAY = -3
 MISSING_DELAY = 3
 RECHECK_DELAY = 10
 
@@ -106,6 +109,12 @@ class FrameBudget:
         elapsed = self.clock() - self._started
         return elapsed + self.region_time * regions <= self._available
 
+    def get_start_by(self) -> float:
+        """Get the time until the last region of this frame should be started."""
+        now = self.clock()
+        started = now if self._started is None else self._started
+        return max(now, started + self._available - self.region_time)
+
 
 class RegionScheduler:
     """Run the most important regions first and defer those that do not fit.
@@ -119,8 +128,10 @@ class RegionScheduler:
         name: str,
         metrics: CameraMetrics,
         clock: Callable[[], float] = time.monotonic,
+        region_list: RegionListClient | None = None,
     ) -> None:
         self.name = name
+        self.region_list = region_list
         self.metrics = metrics
         self.clock = clock
         self.budget = FrameBudget(clock)
@@ -240,13 +251,28 @@ class RegionScheduler:
 
         # the tracker can predict where objects are for a frame, but a new object is only
         # confirmed if it is found again right away
+        can_skip = self._is_behind or (
+            # leave the time to cameras that have something to track
+            self.region_list is not None and not self._object_boxes
+        )
         self._minimum = int(
-            not self._is_behind or self.is_motion_only or bool(self._new_boxes)
+            not can_skip or self.is_motion_only or bool(self._new_boxes)
         )
         self._planned = sorted(regions, key=self._urgency)
 
-    def run(self) -> Iterator[Box]:
-        """Yield regions while there is time, usually at least one."""
+    def run(self, frame_name: str) -> Iterator[tuple[Box, list | None]]:
+        """Yield regions while there is time, usually at least one.
+
+        Args:
+            frame_name: Name of the frame in shared memory
+
+        Returns:
+            Regions, and their detections if the detector already ran them
+        """
+        if self.region_list is not None:
+            yield from self._run_region_list(self.region_list, frame_name)
+            return
+
         for region in self._planned:
             if len(self._completed) >= self._minimum and not self.budget.has_time_for(
                 1
@@ -255,8 +281,29 @@ class RegionScheduler:
 
             self._completed.append(region)
             start = self.clock()
-            yield region
+            yield region, None
             self.budget.add_region_time(self.clock() - start)
+
+    def _run_region_list(
+        self, region_list: RegionListClient, frame_name: str
+    ) -> Iterator[tuple[Box, list]]:
+        """Let the detector choose between these regions and those of other cameras."""
+        if not self._planned:
+            return
+
+        detections, region_time = region_list.detect(
+            frame_name,
+            self._planned,
+            [self._urgency(region)[0] for region in self._planned],
+            self.budget.get_start_by(),
+            self._minimum,
+        )
+        if region_time is not None:
+            self.budget.add_region_time(region_time)
+
+        for index, region_detections in detections.items():
+            self._completed.append(self._planned[index])
+            yield self._planned[index], region_detections
 
     def finish(self) -> tuple[list[Box], list[tuple[Any, ...]]]:
         """Defer the regions that were not run.
@@ -265,7 +312,11 @@ class RegionScheduler:
             Regions that were run, and detections for the stationary objects that could
             not be checked. Without those they would be considered missing.
         """
-        deferred = self._planned[len(self._completed) :]
+        deferred = [
+            region
+            for region in self._planned
+            if not any(region is completed for completed in self._completed)
+        ]
         self.is_motion_only = bool(self._planned) and not self._completed
         missed = [
             (box, wait)
@@ -355,9 +406,10 @@ class RegionScheduler:
 
     def _urgency(self, region: Box) -> tuple[int, float]:
         """Get the sort key of a region, the lowest is the most urgent."""
+        object_delay = OBJECT_DELAY if self.region_list is None else LIST_OBJECT_DELAY
         for boxes, scores, delay in (
             (self._new_boxes, None, NEW_OBJECT_DELAY),
-            (self._object_boxes, None, OBJECT_DELAY),
+            (self._object_boxes, None, object_delay),
             (self._motion_boxes, self._motion_scores, MOTION_DELAY),
             (self._missing_boxes, None, MISSING_DELAY),
         ):

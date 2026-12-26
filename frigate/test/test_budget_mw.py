@@ -178,7 +178,7 @@ class TestRegionScheduler(unittest.TestCase):
         tracker = tracker or make_tracker()
         self.scheduler.start_frame(FPS, waiting)
         self.scheduler.prioritize(regions, tracker, [], THRESHOLD, motion, motion_score)
-        for _ in self.scheduler.run():
+        for _ in self.scheduler.run("frame"):
             self.clock.now += region_time
         completed, unchecked = self.scheduler.finish()
         self.scheduler.end_frame()
@@ -373,6 +373,58 @@ class TestRegionScheduler(unittest.TestCase):
     def test_frame_without_regions_is_not_motion_only(self):
         self.run_frame([], waiting=5)
         self.assertFalse(self.scheduler.is_motion_only)
+
+    def test_region_list_gets_all_regions(self):
+        requests = []
+
+        def detect(frame_name, regions, urgencies, start_by, minimum):
+            requests.append((frame_name, regions, urgencies, start_by, minimum))
+            return {0: ["person"], 2: []}, 0.05
+
+        self.scheduler.region_list = SimpleNamespace(detect=detect)
+        tracker = make_tracker({"a": make_object(box(2))})
+        regions = [region(0), region(1), region(2)]
+        self.scheduler.start_frame(FPS)
+        self.scheduler.prioritize(
+            regions, tracker, [], THRESHOLD, [box(0, 80), box(1, 20)]
+        )
+        results = list(self.scheduler.run("frame1"))
+        completed, _ = self.scheduler.finish()
+
+        frame_name, sent, urgencies, start_by, minimum = requests[0]
+        self.assertEqual((frame_name, minimum), ("frame1", 1))
+        self.assertEqual(sent, [region(2), region(0), region(1)])
+        self.assertEqual(urgencies, sorted(urgencies))
+        self.assertGreater(start_by, self.clock.now)
+        self.assertEqual(results, [(region(2), ["person"]), (region(1), [])])
+        self.assertEqual(completed, [region(2), region(1)])
+        self.assertEqual([b for b, _ in self.scheduler.waiting], [box(0, 80)])
+        self.assertEqual(self.scheduler.budget.region_time, 0.05)
+
+    def test_region_list_can_skip_a_camera_without_objects(self):
+        minimums = []
+
+        def detect(_, regions, urgencies, start_by, minimum):
+            minimums.append(minimum)
+            return ({0: []} if minimum else {}), 0.1
+
+        self.scheduler.region_list = SimpleNamespace(detect=detect)
+        for _ in range(3):
+            self.run_frame([region(0)], motion=[box(0)])
+        self.assertEqual(minimums, [0, 1, 0])
+
+        self.scheduler.reset()
+        tracker = make_tracker({"a": make_object(box(0))})
+        for _ in range(2):
+            self.run_frame([region(0)], tracker)
+        self.assertEqual(minimums[3:], [1, 1])
+
+    def test_region_list_without_an_answer(self):
+        self.scheduler.region_list = SimpleNamespace(detect=lambda *_: ({}, None))
+        completed, _ = self.run_frame([region(0)], motion=[box(0)])
+        self.assertEqual(completed, [])
+        self.assertTrue(self.scheduler.is_motion_only)
+        self.assertEqual(self.metrics.deferred_regions.value, 1)
 
 
 if __name__ == "__main__":

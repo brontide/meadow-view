@@ -69,6 +69,7 @@ from frigate.models import (
     User,
 )
 from frigate.object_detection.base import ObjectDetectProcess
+from frigate.object_detection.region_list_mw import uses_region_list
 from frigate.output.output import OutputProcess
 from frigate.ptz.autotrack import PtzAutoTrackerThread
 from frigate.ptz.onvif import OnvifController
@@ -156,12 +157,14 @@ class FrigateApp:
         shm_frame_count = calculate_shm_requirements(self.config).get(
             "shm_frame_count", 0
         )
+        region_list = uses_region_list(self.config)
         for camera_name in self.config.cameras.keys():
             self.camera_metrics[camera_name] = CameraMetrics(
                 self.metrics_manager,
                 get_frame_queue_size(
                     self.config.cameras[camera_name].detect, shm_frame_count
                 ),
+                region_list,
             )
             self.ptz_metrics[camera_name] = PTZMetrics(
                 autotracker_enabled=self.config.cameras[

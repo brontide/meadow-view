@@ -31,6 +31,7 @@ def uses_slots(config: BaseDetectorConfig) -> bool:
     if config.type != "openvino" or not (
         config.slots != 1  # type: ignore[attr-defined]
         or config.cpu_threads > 0  # type: ignore[attr-defined]
+        or config.prioritize_regions  # type: ignore[attr-defined]
     ):
         return False
 
@@ -49,6 +50,13 @@ def get_unsupported_reason(config: BaseDetectorConfig) -> str | None:
     if model.input_tensor not in (InputTensorEnum.nchw, InputTensorEnum.nhwc):
         return f"the input tensor {model.input_tensor.value} is not supported"
     return None
+
+
+def get_slot_runner(config: FrigateConfig) -> type["SlotDetectorRunner"]:
+    """Get the detector process for a detector that uses slots."""
+    from .region_list_mw import RegionListRunner, uses_region_list
+
+    return RegionListRunner if uses_region_list(config) else SlotDetectorRunner
 
 
 class SlotDetectorRunner(FrigateProcess):

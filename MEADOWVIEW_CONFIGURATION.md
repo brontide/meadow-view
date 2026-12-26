@@ -172,9 +172,50 @@ Stock Frigate runs one detection at a time in each detector, so the GPU waits wh
 
 The CPU can help an integrated GPU if it supports DL Boost (VNNI). More threads are not always faster, for example if they do not fit on the performance cores.
 
+A detection on the CPU should take less time than there is between two frames, 200 ms at 5 FPS. A camera waits for all regions of a frame, so with `prioritize_regions` a CPU helper with too few threads can delay it more than it helps.
+
 The inference time in the UI is the average of the slots without the CPU. It increases while several detections run at the same time, although more of them are completed.
 
 Models with the type `dfine`, and models that do not use `nchw` or `nhwc` as input tensor, run without slots.
+
+### `prioritize_regions`
+
+| | |
+|---|---|
+| **YAML path** | `detectors.<name>.prioritize_regions` |
+| **Type** | boolean |
+| **Default** | `false` |
+| **Scope** | a single detector with `type: openvino` |
+| **Restart required** | yes |
+
+```yaml
+detect:
+  auto_frame_budget: true
+
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+    slots: 0
+    prioritize_regions: true
+```
+
+Stock Frigate runs detections in the order in which the cameras ask for them, and a camera only asks for its next region after the previous one is done. With this option, each camera sends all regions of a frame at once, and the detector picks the most important region of all cameras whenever a slot is free:
+
+1. New objects that need a second detection to be confirmed
+2. Cameras that are late
+3. Moving objects
+4. Motion, and objects that were not found in the last frame
+5. Checks of stationary objects
+
+Regions become more important with every frame they wait, and cameras take turns if their regions are equally important. When the time of a frame is up, the remaining regions are deferred to the next frame.
+
+This has two effects:
+
+- A single busy camera can use all slots, and the CPU with `cpu_threads`.
+- If all cameras are busy, a moving person is checked more often than moving trees. A camera without moving objects can skip detection in every other frame, and only detects motion.
+
+It is only used for cameras with [`auto_frame_budget`](#auto_frame_budget). Other cameras, and cameras that are added while Frigate is running, send one region at a time. It has no effect if more than one detector is configured, or if the model can not be used with [slots](#slots-and-cpu_threads).
 
 ---
 
@@ -285,6 +326,7 @@ detectors:
     device: GPU
     slots: 0
     cpu_threads: 4
+    prioritize_regions: true
 
 ffmpeg:
   output_args:

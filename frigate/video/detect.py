@@ -25,6 +25,7 @@ from frigate.const import (
 from frigate.motion import MotionDetector
 from frigate.motion.factory_mw import create_motion_detector
 from frigate.object_detection.base import RemoteObjectDetector
+from frigate.object_detection.region_list_mw import create_region_list_client
 from frigate.ptz.autotrack import ptz_moving_at_frame_time
 from frigate.track import ObjectTracker
 from frigate.track.norfair_tracker import NorfairTracker
@@ -150,11 +151,12 @@ def detect(
     region,
     objects_to_track,
     object_filters,
+    region_detections=None,
 ):
-    tensor_input = create_tensor_input(frame, model_config, region)
-
     detections = []
-    region_detections = object_detector.detect(tensor_input)
+    if region_detections is None:
+        tensor_input = create_tensor_input(frame, model_config, region)
+        region_detections = object_detector.detect(tensor_input)
     for d in region_detections:
         box = d[2]
         size = region[2] - region[0]
@@ -212,7 +214,13 @@ def process_frames(
     fps_tracker.start()
 
     startup_scan = True
-    region_scheduler = RegionScheduler(camera_config.name, camera_metrics)
+    region_scheduler = RegionScheduler(
+        camera_config.name,
+        camera_metrics,
+        region_list=create_region_list_client(
+            camera_metrics, object_detector, frame_shape
+        ),
+    )
     stationary_frame_counter = 0
     camera_enabled = True
 
@@ -452,7 +460,11 @@ def process_frames(
                 if obj["id"] in stationary_object_ids
             ]
 
-            for region in region_scheduler.run() if limit_regions else regions:
+            for region, region_detections in (
+                region_scheduler.run(frame_name)
+                if limit_regions
+                else ((region, None) for region in regions)
+            ):
                 detections.extend(
                     detect(
                         camera_config.detect,
@@ -462,6 +474,7 @@ def process_frames(
                         region,
                         camera_config.objects.track,
                         camera_config.objects.filters,
+                        region_detections,
                     )
                 )
 
