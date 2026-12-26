@@ -1,5 +1,9 @@
 > **This is an unofficial fork of Frigate NVR. It is not affiliated with, endorsed by, or associated with Frigate, Inc. in any way. "Frigate" and the Frigate logo are trademarks of Frigate, Inc.**
 
+<p align="center">
+  <img alt="Meadow-View logo" width="128" src="web/public/images/apple-touch-icon.png">
+</p>
+
 # Meadow-View: Detection Pipeline Enhancements for Frigate
 
 Meadow-View is a patchset on top of Frigate NVR v0.18. All new options are opt-in and the defaults match stock Frigate. See [MEADOWVIEW_CONFIGURATION.md](MEADOWVIEW_CONFIGURATION.md) for the full configuration reference.

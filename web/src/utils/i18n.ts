@@ -2,6 +2,7 @@ import i18n, { t } from "i18next";
 import { initReactI18next } from "react-i18next";
 import HttpBackend from "i18next-http-backend";
 import { EventType } from "@/types/search";
+import { pageTitleBranding } from "@/utils/branding_mw";
 
 export const getTranslatedLabel = (
   label: string,
@@ -29,6 +30,7 @@ export const getTranslatedLabel = (
 i18n
   .use(initReactI18next)
   .use(HttpBackend)
+  .use(pageTitleBranding)
   .init({
     fallbackLng: "en", // use en if detected lng is not available
 
@@ -67,6 +69,7 @@ i18n
       "config/validation",
     ],
     defaultNS: "common",
+    postProcess: ["pageTitleBranding"],
 
     react: {
       transSupportBasicHtmlNodes: true,
