@@ -26,6 +26,7 @@ import psutil
 from frigate.config import FrigateConfig
 from frigate.config.config import stream_info_retriever
 from frigate.detectors.detector_config import BaseDetectorConfig, ModelConfig
+from frigate.detectors.plugins.openvino import OvDetectorConfig
 
 # devices of other detectors can only be used by a single process
 SUPPORTED_TYPES = ("openvino", "onnx")
@@ -123,8 +124,9 @@ def get_frames(cameras: list[str], width: int, height: int) -> list[np.ndarray]:
             continue
 
         image = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+        # the type stubs of OpenCV miss that broken images return None
         if image is None:
-            continue
+            continue  # type: ignore[unreachable]
 
         size = min(image.shape[:2])
         for x in {0, (image.shape[1] - size) // 2, image.shape[1] - size}:
@@ -208,7 +210,7 @@ def measure(
     """
     context = mp.get_context("spawn")
     # the phase and the number of active detectors, in one value so they always match
-    phase = context.Value("i", 0)
+    phase: Any = context.Value("i", 0)
     stop_event = context.Event()
     messages = context.Queue()
     processes = [
@@ -287,7 +289,7 @@ def format_report(
         "",
         "Detectors  Detections/s   Gain  Time p50  Time p95  Regions per frame",
     ]
-    previous = None
+    previous: Result | None = None
     for result in results:
         gain = (
             f"{result.throughput / previous.throughput - 1:+.0%}" if previous else "-"
@@ -323,12 +325,18 @@ def format_report(
     return "\n".join(lines)
 
 
+def get_model(detector: BaseDetectorConfig) -> ModelConfig:
+    """Get the model of a detector, which is always set after the config is loaded."""
+    assert detector.model is not None
+    return detector.model
+
+
 def format_detector(detector: BaseDetectorConfig) -> str:
     """Format what is measured."""
+    model = get_model(detector)
     return (
         f"Detector: {detector.type} {getattr(detector, 'device', None) or ''}\n"
-        f"Model: {detector.model.path} "
-        f"({detector.model.width}x{detector.model.height})"
+        f"Model: {model.path} ({model.width}x{model.height})"
     )
 
 
@@ -339,13 +347,14 @@ def get_model_config(detector: BaseDetectorConfig, path: str) -> ModelConfig:
     if detector.type != "openvino":
         raise ValueError("only possible with OpenVINO detectors")
 
+    model = get_model(detector)
     shape = ov.Core().read_model(path).inputs[0].get_partial_shape()
-    layout = detector.model.input_tensor.value
+    layout = model.input_tensor.value
     height, width = (shape[layout.index(axis)] for axis in "hw")
     if height.is_dynamic or width.is_dynamic:
         raise ValueError("the model has no fixed input size")
 
-    return detector.model.model_copy(
+    return model.model_copy(
         update={
             "path": path,
             "width": width.get_length(),
@@ -361,14 +370,15 @@ def run_modes(
     from frigate.detector_modes_mw import format_modes, measure_modes
     from frigate.object_detection.slots_mw import get_unsupported_reason
 
-    if detector.type != "openvino":
+    if not isinstance(detector, OvDetectorConfig):
         print("Only OpenVINO detectors have slots")
         return 1
     if reason := get_unsupported_reason(detector):
         print(f"Detection slots can not be used, {reason}")
         return 1
 
-    frames = get_frames(cameras, detector.model.width, detector.model.height)
+    model = get_model(detector)
+    frames = get_frames(cameras, model.width, model.height)
     print(
         f"{format_detector(detector)}\n"
         "Loading the model. Detection is slower until the test is done.",
@@ -412,7 +422,7 @@ def main() -> int:
 
     logging.disable(logging.WARNING)
     # the resolution of the streams is not needed, and getting it can take a while
-    stream_info_retriever.get_stream_info = lambda *_: {}  # type: ignore[method-assign, assignment, return-value]
+    stream_info_retriever.get_stream_info = lambda *_: {}  # type: ignore[method-assign, assignment]
     config = FrigateConfig.load()
 
     if args.detector and args.detector not in config.detectors:

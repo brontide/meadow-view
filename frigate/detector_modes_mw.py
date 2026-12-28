@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from frigate.detectors.detector_config import BaseDetectorConfig
+from frigate.detectors.plugins.openvino import OvDetectorConfig
 
 WARM_UP_SECONDS = 1.0
 
@@ -51,7 +51,7 @@ def hide_driver_messages() -> Iterator[None]:
         os.close(stderr)
 
 
-def load_modes(config: BaseDetectorConfig) -> list[Mode]:
+def load_modes(config: OvDetectorConfig) -> list[Mode]:
     """Load the model for each mode."""
     # slow to import
     from frigate.detectors.openvino_slots_mw import SlotPool, load_slots
@@ -102,7 +102,7 @@ def run_mode(
     """
 
     def request_detections(index: int) -> list[float]:
-        durations = []
+        durations: list[float] = []
         now = time.monotonic()
         while now < end:
             detect(frames[(index + len(durations)) % len(frames)])
@@ -119,7 +119,7 @@ def run_mode(
 
 
 def measure_modes(
-    config: BaseDetectorConfig, frames: list[np.ndarray], cameras: int, seconds: float
+    config: OvDetectorConfig, frames: list[np.ndarray], cameras: int, seconds: float
 ) -> list[Mode]:
     """Measure all modes.
 

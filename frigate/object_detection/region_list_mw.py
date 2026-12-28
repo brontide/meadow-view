@@ -256,10 +256,10 @@ class RegionListClient:
         while (remaining := end - time.monotonic()) > 0:
             if self._object_detector.stop_event.is_set():
                 return None
-            if not self._socket.poll(min(remaining, 1) * 1000):
+            if not self._socket.poll(int(min(remaining, 1) * 1000)):
                 continue
 
-            answer = pickle.loads(self._socket.recv_multipart()[1])
+            answer: RegionAnswer = pickle.loads(self._socket.recv_multipart()[1])
             # can be the answer to a request that took too long
             if answer.id == self._last_id:
                 return answer
@@ -363,6 +363,11 @@ class RegionListRunner(SlotDetectorRunner):
     ) -> np.ndarray | None:
         # only needed in this process
         from frigate.util.object import create_tensor_input
+
+        # single images without a frame are not run here, and the model is always
+        # set after the config is loaded
+        assert request.frame_name is not None
+        assert self.detector_config.model is not None
 
         frame_manager = SharedMemoryFrameManager()
         frame = frame_manager.get(request.frame_name, request.frame_shape)
