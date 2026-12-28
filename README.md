@@ -117,8 +117,9 @@ These fixes are backported from Frigate's `dev` branch, so they can be dropped w
 - **Tracking details**: seeking stays correct while the annotation offset is adjusted ([fba967c74](https://github.com/blakeblackshear/frigate/commit/fba967c74)).
 - **Recordings API**: the default range is the last hour before the request, not before Frigate started ([9416e74ae](https://github.com/blakeblackshear/frigate/commit/9416e74ae)).
 - **Unavailable recordings API**: a request without a time range covers the last hour instead of failing (part of [410038373](https://github.com/blakeblackshear/frigate/commit/410038373)).
-- **Review thumbnails**: thumbnails are no longer cut off by a stale nginx cache ([8263f13d1](https://github.com/blakeblackshear/frigate/commit/8263f13d1)).
+- **Clips and thumbnails**: files that are rewritten under the same name are no longer cut off or outdated because of a stale nginx cache ([8263f13d1](https://github.com/blakeblackshear/frigate/commit/8263f13d1), [46a34e66e](https://github.com/blakeblackshear/frigate/commit/46a34e66e)).
 - **Recording access**: recordings are no longer served from an nginx cache that skipped the check whether the user can access the camera ([2573dcebe](https://github.com/blakeblackshear/frigate/commit/2573dcebe)).
+- **Compression**: API responses, scripts, and styles are compressed again, which loads the UI faster on slow connections ([cc1f840ac](https://github.com/blakeblackshear/frigate/commit/cc1f840ac)).
 - **Object tracker**: the state of objects that are no longer tracked is freed (part of [b15caecfc](https://github.com/blakeblackshear/frigate/commit/b15caecfc)).
 - **ffmpeg logs**: output that is not valid UTF-8 no longer stops the log reader (part of [c18ad46ee](https://github.com/blakeblackshear/frigate/commit/c18ad46ee)).
 
