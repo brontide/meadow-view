@@ -131,7 +131,9 @@ These are newer than the versions in v0.18.4, mostly for security fixes. When re
 
 - **nginx** 1.30.9 with the VOD module 1.11.4, and **go2rtc** 1.11.0
 - **SQLite** 3.54.1, which also fixes a rare database corruption
-- **Python**: FastAPI 0.120, Starlette 0.49, aiohttp 3.14, cryptography 51.0, joserfc 1.8, python-multipart 0.0.37, requests 2.34
+- **OpenVINO** 2026.4 and **ONNX Runtime** 1.32. The MemryX installer no longer replaces ONNX Runtime with 1.18
+- **Python**: FastAPI 0.136, Starlette 1.11, aiohttp 3.14, cryptography 51.0, joserfc 1.8, python-multipart 0.0.37, requests 2.34. FastAPI 0.137 and later need code changes from v0.19
+- Unused pins of old HailoRT dependencies are removed, like in v0.19
 - **Web UI**: compatible updates in `web/package-lock.json` only
 
 ---

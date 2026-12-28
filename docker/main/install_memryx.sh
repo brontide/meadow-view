@@ -8,6 +8,8 @@ mv /tmp/mx_accl_frigate-2.1.0 /opt/mx_accl_frigate
 rm /tmp/mxaccl.zip
 
 # Install Python dependencies
+# (without its old onnxruntime, which would replace the version in requirements-wheels.txt)
+sed -i '/^onnxruntime/d' /opt/mx_accl_frigate/freeze
 pip3 install -r /opt/mx_accl_frigate/freeze
 
 # Link the Python package dynamically
