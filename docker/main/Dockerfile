@@ -200,9 +200,10 @@ RUN pip3 wheel --wheel-dir=/wheels -r /requirements-wheels.txt && \
         pip3 wheel --wheel-dir=/wheels -r /requirements-dev.txt; \
     fi
 
-# Install HailoRT & Wheels
+# Install HailoRT & Wheels, only if EXTRA_RUNTIMES contains hailo
+ARG EXTRA_RUNTIMES=""
 RUN --mount=type=bind,source=docker/main/install_hailort.sh,target=/deps/install_hailort.sh \
-    /deps/install_hailort.sh
+    mkdir -p /rootfs; case " $EXTRA_RUNTIMES " in *" hailo "*) /deps/install_hailort.sh;; esac
 
 # Collect deps in a single layer
 FROM scratch AS deps-rootfs
@@ -281,9 +282,11 @@ RUN pip3 install https://github.com/AXERA-TECH/pyaxengine/releases/download/0.1.
 ENV PATH="${PATH}:/usr/bin/axcl"
 ENV LD_LIBRARY_PATH="${LD_LIBRARY_PATH}:/usr/lib/axcl"
 
-# Install MemryX runtime (requires libgomp (OpenMP) in the final docker image)
+# Install MemryX runtime (requires libgomp (OpenMP) in the final docker image),
+# only if EXTRA_RUNTIMES contains memryx
+ARG EXTRA_RUNTIMES=""
 RUN --mount=type=bind,source=docker/main/install_memryx.sh,target=/deps/install_memryx.sh \
-    bash -c "bash /deps/install_memryx.sh"
+    case " $EXTRA_RUNTIMES " in *" memryx "*) bash /deps/install_memryx.sh;; esac
 
 COPY --from=deps-rootfs / /
 

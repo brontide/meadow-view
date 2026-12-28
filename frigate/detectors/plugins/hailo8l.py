@@ -15,6 +15,7 @@ from frigate.detectors.detection_api import DetectionApi
 from frigate.detectors.detector_config import (
     BaseDetectorConfig,
 )
+from frigate.detectors.runtimes_mw import check_runtime
 from frigate.object_detection.util import RequestStore, ResponseStore
 
 logger = logging.getLogger(__name__)
@@ -205,6 +206,7 @@ class HailoDetector(DetectionApi):
 
     def __init__(self, detector_config: "HailoDetectorConfig"):
         global ARCH
+        check_runtime(DETECTOR_KEY)
         ARCH = detect_hailo_arch()
         self.cache_dir = MODEL_CACHE_DIR
         self.device_type = detector_config.device

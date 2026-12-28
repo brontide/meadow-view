@@ -6,7 +6,7 @@
 
 # Meadow-View: Detection Pipeline Enhancements for Frigate
 
-Meadow-View is a patchset on top of Frigate NVR v0.18. All new options are opt-in and the defaults match stock Frigate. See [MEADOWVIEW_CONFIGURATION.md](MEADOWVIEW_CONFIGURATION.md) for the full configuration reference.
+Meadow-View is a patchset on top of Frigate NVR v0.18. All new options are opt-in and the defaults match stock Frigate, except that the [Hailo and MemryX runtimes](#hailo-and-memryx-runtimes) have to be added when building. See [MEADOWVIEW_CONFIGURATION.md](MEADOWVIEW_CONFIGURATION.md) for the full configuration reference.
 
 ## Why Don't You Submit PRs?
 
@@ -102,6 +102,19 @@ ui:
     warning: 75
     error: 150
 ```
+
+## Hailo and MemryX Runtimes
+
+The runtimes of the Hailo and MemryX detectors are left out of the image for now. This follows v0.19, which does not include them either and installs them when Frigate starts with one of these detectors. This patchset does not have that installer, so they have to be added when building the image:
+
+```bash
+make local-runtimes                       # both
+make local-runtimes EXTRA_RUNTIMES=hailo  # only one: hailo or memryx
+```
+
+This is the one place where the defaults differ from stock Frigate v0.18. Without the runtime, these detectors do not start, and the log shows how to add it. All other detectors work as before. Both runtimes need old versions of Python packages (NumPy below 2, for example), which held back updates for everyone.
+
+When rebasing onto v0.19, drop this change and use upstream's installer.
 
 ## Miscellaneous Fixes
 

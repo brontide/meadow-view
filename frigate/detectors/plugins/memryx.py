@@ -16,6 +16,7 @@ from frigate.detectors.detector_config import (
     BaseDetectorConfig,
     ModelTypeEnum,
 )
+from frigate.detectors.runtimes_mw import check_runtime
 from frigate.util.file import FileLock
 from frigate.util.model import xyxy_to_xywh_for_nms
 
@@ -56,6 +57,7 @@ class MemryXDetector(DetectionApi):
 
     def __init__(self, detector_config):
         """Initialize MemryX detector with the provided configuration."""
+        check_runtime(DETECTOR_KEY)
         try:
             # Import MemryX SDK
             from memryx import AsyncAccl
