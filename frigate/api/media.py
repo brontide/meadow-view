@@ -737,10 +737,12 @@ async def vod_ts(
             status_code=404,
         )
 
-    hour_ago = datetime.now() - timedelta(hours=1)
+    # cache stays off: nginx-vod keys its mapping cache by URI alone and
+    # serves hits without calling this endpoint, which would skip
+    # require_camera_access for every later request of the same URI
     return JSONResponse(
         content={
-            "cache": hour_ago.timestamp() > start_ts,
+            "cache": False,
             "discontinuity": force_discontinuity,
             "consistentSequenceMediaInfo": True,
             "durations": durations,

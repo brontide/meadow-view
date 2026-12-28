@@ -9,7 +9,7 @@ import pytz
 from fastapi import Request
 
 from frigate.api.auth import get_allowed_cameras_for_filter, get_current_user
-from frigate.models import Recordings
+from frigate.models import Event, Recordings
 from frigate.test.http_api.base_http_test import AuthTestClient, BaseTestHttp
 
 
@@ -18,7 +18,7 @@ class TestHttpMedia(BaseTestHttp):
 
     def setUp(self):
         """Set up test fixtures."""
-        super().setUp([Recordings])
+        super().setUp([Event, Recordings])
         self.app = super().create_app()
 
         # Mock get_current_user for all tests
@@ -569,6 +569,25 @@ class TestHttpMedia(BaseTestHttp):
             duration=end_time - start_time,
             motion=0,
         ).execute()
+
+    def test_vod_mapping_is_never_cached(self):
+        """nginx-vod serves a cached mapping without calling the API, which
+        would skip require_camera_access, so no route may ask it to cache."""
+        self._insert_recording("main_1", 1000, 1010)
+        self._insert_recording("main_2", 1010, 1020)
+        self.insert_mock_event("event_1", start_time=1000, end_time=1020)
+
+        with AuthTestClient(self.app) as client:
+            for url in (
+                "/vod/front_door/start/1000/end/1020",
+                "/vod/1970-01/1/0/front_door/UTC",
+                "/vod/event/event_1",
+                "/vod/clip/front_door/start/1000/end/1020",
+            ):
+                with self.subTest(url=url):
+                    response = client.get(url)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIs(response.json()["cache"], False)
 
     def test_recording_snapshot_does_not_block_event_loop(self):
         self._insert_recording("snapshot", 1000, 1010)
