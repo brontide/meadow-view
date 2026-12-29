@@ -9,6 +9,7 @@ import numpy as np
 from frigate.camera import PTZMetrics
 from frigate.config.config import RuntimeMotionConfig
 from frigate.motion import MotionDetector
+from frigate.motion.mog2_mw import NativeMOG2, load_library
 from frigate.util.image import grab_cv2_contours
 
 # contour_area is defined relative to this frame height
@@ -28,7 +29,7 @@ class BgSubMotionDetector(MotionDetector):
     """Shared detection logic, subclasses only provide the subtractor."""
 
     @abstractmethod
-    def _create_subtractor(self) -> cv2.BackgroundSubtractor:
+    def _create_subtractor(self) -> cv2.BackgroundSubtractor | NativeMOG2:
         """Create an untrained background subtractor from the current config."""
 
     def __init__(
@@ -110,16 +111,9 @@ class BgSubMotionDetector(MotionDetector):
             return []
 
         # learn quickly while calibrating, then use the rate implied by history
-        foreground = np.asarray(
-            self.bg_subtractor.apply(
-                resized_frame,
-                learningRate=self.config.delta_alpha if self.calibrating else -1,
-            )
+        thresh = self._get_foreground(
+            resized_frame, self.config.delta_alpha if self.calibrating else -1
         )
-        foreground[self.mask] = 0
-
-        # shadows are marked as 127, only keep pixels that are certainly foreground
-        thresh = cv2.threshold(foreground, 254, 255, cv2.THRESH_BINARY)[1]
 
         # remove single pixel noise, then fill holes. a 2x2 kernel has no center, so
         # the dilation needs the opposite anchor or it moves everything by a pixel
@@ -169,6 +163,20 @@ class BgSubMotionDetector(MotionDetector):
 
         return motion_boxes
 
+    def _get_foreground(self, frame: np.ndarray, learning_rate: float) -> np.ndarray:
+        """Update the background, returns 255 for foreground that is not masked."""
+        foreground = np.asarray(
+            self.bg_subtractor.apply(frame, learningRate=learning_rate)
+        )
+
+        # already done by the native library
+        if isinstance(self.bg_subtractor, NativeMOG2):
+            return foreground
+
+        # shadows are marked as 127, only keep pixels that are certainly foreground
+        foreground = cv2.bitwise_and(foreground, self.visible)
+        return cv2.threshold(foreground, 254, 255, cv2.THRESH_BINARY)[1]
+
     def texture_change(self, box: Sequence[int]) -> float:
         """Get how different a box of the last frame looks from the background.
 
@@ -190,9 +198,11 @@ class BgSubMotionDetector(MotionDetector):
 
         x_min, y_min, x_max, y_max = (int(v / self.resize_factor) for v in box)
         area = np.s_[y_min : y_max + 1, x_min : x_max + 1]
-        current = self._current_frame[area].astype(np.float32)
-        background = self._background[area].astype(np.float32)
-        if current.size == 0 or current.shape != background.shape:
+        # masked pixels may not have a background
+        visible = self.visible[area] > 0
+        current = self._current_frame[area][visible].astype(np.float32)
+        background = self._background[area][visible].astype(np.float32)
+        if current.size == 0:
             return 0
 
         # normalized correlation, which does not depend on brightness or contrast
@@ -248,7 +258,7 @@ class BgSubMotionDetector(MotionDetector):
             dsize=(self.motion_frame_size[1], self.motion_frame_size[0]),
             interpolation=cv2.INTER_AREA,
         )
-        self.mask = np.where(resized_mask == [0])
+        self.visible = np.where(resized_mask == 0, 0, 255).astype(np.uint8)
 
         # this is called after every config change, so recreate the subtractor
         # to pick up changes to the threshold and frame_alpha
@@ -262,7 +272,13 @@ class BgSubMotionDetector(MotionDetector):
 class MOG2MotionDetector(BgSubMotionDetector):
     """Models each pixel as a mixture of gaussians."""
 
-    def _create_subtractor(self) -> cv2.BackgroundSubtractor:
+    def _create_subtractor(self) -> cv2.BackgroundSubtractor | NativeMOG2:
+        library = load_library()
+        if library is not None:
+            return NativeMOG2(
+                library, self.visible, self.history, self.config.threshold
+            )
+
         return cv2.createBackgroundSubtractorMOG2(
             history=self.history,
             varThreshold=self.config.threshold,

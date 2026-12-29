@@ -44,6 +44,8 @@ The other `motion` options have a slightly different meaning with `mog2` and `kn
 
 `improve_contrast: false` is recommended for `mog2` and `knn`. They already adapt to the noise and brightness of each pixel, and stretching the contrast of the whole frame can hide objects that are brighter than most of the scene.
 
+`mog2` runs in a small native library that gives the same result as OpenCV in about half the time and skips masked pixels. OpenCV is used if the library is missing, for example in a devcontainer. The log shows `Using the native library for MOG2` or a warning when a camera starts.
+
 Changing any `motion` option or mask while Frigate is running makes the detector relearn the background.
 
 ---

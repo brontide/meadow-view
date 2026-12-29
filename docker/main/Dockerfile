@@ -353,8 +353,17 @@ RUN npm run build \
     && mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ \
     && rm -rf dist/BASE_PATH
 
+# Build the library for faster MOG2 motion detection
+FROM wget AS mog2-mw
+ARG DEBIAN_FRONTEND
+RUN apt-get update && apt-get install -y --no-install-recommends g++
+COPY docker/meadowview/mog2/ /mog2/
+RUN /mog2/build.sh /mog2/mog2_mw.cpp /rootfs/usr/local/lib/libmog2_mw.so
+
 # Collect final files in a single layer
 FROM scratch AS rootfs
+
+COPY --from=mog2-mw /rootfs/ /
 
 WORKDIR /opt/frigate/
 COPY frigate frigate/

@@ -1,5 +1,6 @@
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 
@@ -164,6 +165,21 @@ class TestBgSubMotion(unittest.TestCase):
             self.assertLess(light, 0.3)
             self.assertGreater(person, 0.6)
 
+    def test_texture_change_ignores_masked_pixels(self):
+        """Masked pixels have no background, which must not look like an object."""
+        pattern = self.rng.integers(60, 120, (30, 40)).repeat(10, 0).repeat(10, 1)
+        mask = {"m": {"coordinates": "0,0,0.3,0,0.3,1,0,1"}}
+        for detector, _ in self.each_detector(mask=mask):
+            self.settle(detector, background=pattern)
+            detector.detect(self.frame(background=pattern))
+            self.assertLess(detector.texture_change(OBJECT_BOX), 0.3)
+
+            detector.detect(self.frame(with_object=True, background=pattern))
+            self.assertGreater(detector.texture_change(OBJECT_BOX), 0.6)
+
+            # nothing to compare
+            self.assertEqual(detector.texture_change((10, 10, 60, 60)), 0)
+
     def test_texture_change_outside_of_frame(self):
         for detector, _ in self.each_detector():
             self.settle(detector, frames=2)
@@ -189,6 +205,18 @@ class TestBgSubMotion(unittest.TestCase):
                 for _ in range(5)
             ]
             self.assertTrue(all(boxes))
+
+
+class TestBgSubMotionOpenCV(TestBgSubMotion):
+    """Repeats the tests without the native library for MOG2."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = patch(
+            "frigate.motion.bgsub_motion_mw.load_library", return_value=None
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
 
 if __name__ == "__main__":
