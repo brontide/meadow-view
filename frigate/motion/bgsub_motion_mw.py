@@ -1,7 +1,9 @@
 """Motion detectors based on OpenCV background subtractors (MOG2 and KNN)."""
 
+import logging
 from abc import abstractmethod
 from collections.abc import Sequence
+from typing import Any
 
 import cv2
 import numpy as np
@@ -11,6 +13,8 @@ from frigate.config.config import RuntimeMotionConfig
 from frigate.motion import MotionDetector
 from frigate.motion.mog2_mw import NativeMOG2, load_library
 from frigate.util.image import grab_cv2_contours
+
+logger = logging.getLogger(__name__)
 
 # contour_area is defined relative to this frame height
 REFERENCE_FRAME_HEIGHT = 100
@@ -271,6 +275,13 @@ class BgSubMotionDetector(MotionDetector):
 
 class MOG2MotionDetector(BgSubMotionDetector):
     """Models each pixel as a mixture of gaussians."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+
+        # not in _create_subtractor, which runs again after every config change
+        if not isinstance(self.bg_subtractor, NativeMOG2):
+            logger.warning("%s: Using OpenCV for MOG2", self.name)
 
     def _create_subtractor(self) -> cv2.BackgroundSubtractor | NativeMOG2:
         library = load_library()

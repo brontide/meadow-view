@@ -26,7 +26,7 @@ def load_library() -> ctypes.CDLL | None:
         library.mog2_mw_apply.restype = None
         library.mog2_mw_background.restype = None
     except (OSError, AttributeError) as err:
-        logger.warning("Using OpenCV for MOG2, the faster library failed: %s", err)
+        logger.warning("Failed to load the native library for MOG2: %s", err)
         return None
 
     library.mog2_mw_apply.argtypes = [
