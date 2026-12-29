@@ -121,10 +121,12 @@ class BgSubMotionDetector(MotionDetector):
         # shadows are marked as 127, only keep pixels that are certainly foreground
         thresh = cv2.threshold(foreground, 254, 255, cv2.THRESH_BINARY)[1]
 
-        # remove single pixel noise, then fill holes
+        # remove single pixel noise, then fill holes. a 2x2 kernel has no center, so
+        # the dilation needs the opposite anchor or it moves everything by a pixel
         kernel = np.ones((2, 2), np.uint8)
-        thresh = cv2.morphologyEx(thresh, cv2.MORPH_OPEN, kernel, iterations=1)
-        thresh = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel, iterations=2)
+        thresh = cv2.erode(thresh, kernel)
+        thresh = cv2.dilate(thresh, kernel, anchor=(0, 0))
+        thresh = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
 
         contours = grab_cv2_contours(
             cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)

@@ -64,7 +64,7 @@ class TestBgSubMotion(unittest.TestCase):
         boxes = detector.detect(self.frame(with_object=True))
         self.assertEqual(len(boxes), 1)
         for actual, expected in zip(boxes[0], OBJECT_BOX):
-            self.assertAlmostEqual(actual, expected, delta=4)
+            self.assertAlmostEqual(actual, expected, delta=1)
 
     def test_default_method_is_stock_detector(self):
         self.assertEqual(MotionConfig().method.value, "improved")
@@ -84,6 +84,26 @@ class TestBgSubMotion(unittest.TestCase):
             self.assertFalse(detector.is_calibrating())
             self.assertEqual(detector.detect(self.frame()), [])
             self.assert_finds_object(detector)
+
+    def test_boxes_are_not_shifted(self):
+        height, width = FRAME_SHAPE
+        boxes = {
+            "center": OBJECT_BOX,
+            "small": (200, 150, 208, 158),
+            "top left": (0, 0, 20, 30),
+            "bottom right": (width - 20, height - 30, width, height),
+        }
+        for name, (x1, y1, x2, y2) in boxes.items():
+            for detector, _ in self.each_detector(contour_area=1):
+                with self.subTest(name):
+                    background = np.full(FRAME_SHAPE, 100, np.uint8)
+                    for _ in range(60):
+                        detector.detect(background)
+                    frame = background.copy()
+                    frame[y1:y2, x1:x2] = 180
+                    # a single pixel is noise and must not add a box
+                    frame[60, 300] = 180
+                    self.assertEqual(detector.detect(frame), [(x1, y1, x2, y2)])
 
     def test_works_without_ptz_metrics(self):
         for cls in (MOG2MotionDetector, KNNMotionDetector):
