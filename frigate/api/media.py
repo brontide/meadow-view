@@ -197,6 +197,19 @@ async def latest_frame(
     extension: Extension,
     params: MediaLatestFrameQueryParams = Depends(),
 ):
+    # Dashboards poll this for every camera, and drawing and encoding a frame would
+    # block all other requests. A sync endpoint would use up FastAPI's threads instead.
+    return await asyncio.to_thread(
+        _latest_frame, request, camera_name, extension, params
+    )
+
+
+def _latest_frame(
+    request: Request,
+    camera_name: str,
+    extension: Extension,
+    params: MediaLatestFrameQueryParams,
+) -> Response:
     frame_processor: TrackedObjectProcessor = request.app.detected_frames_processor
     draw_options = {
         "bounding_boxes": params.bbox,

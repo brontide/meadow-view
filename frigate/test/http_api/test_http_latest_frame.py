@@ -1,3 +1,4 @@
+import asyncio
 import os
 import shutil
 from unittest.mock import MagicMock
@@ -105,3 +106,23 @@ class TestHttpLatestFrame(BaseTestHttp):
             # Since we didn't provide camera-error.jpg, it might 500 if glob fails or return 500 if frame is None.
             assert response.status_code in [200, 500]
             assert "X-Frigate-Offline" not in response.headers
+
+    def test_latest_frame_does_not_block_the_event_loop(self):
+        in_event_loop = []
+
+        def get_current_frame(*_):
+            try:
+                asyncio.get_running_loop()
+                in_event_loop.append(True)
+            except RuntimeError:
+                in_event_loop.append(False)
+            return np.zeros((180, 320, 3), np.uint8)
+
+        processor = self.app.detected_frames_processor
+        processor.get_current_frame.side_effect = get_current_frame
+        processor.get_current_frame_time.return_value = 2000000000.0
+
+        with AuthTestClient(self.app) as client:
+            response = client.get("/front_door/latest.webp")
+            assert response.status_code == 200
+            assert in_event_loop == [False]

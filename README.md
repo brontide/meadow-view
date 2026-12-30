@@ -145,7 +145,10 @@ These fixes are backported from Frigate's `dev` branch, so they can be dropped w
 - **Object tracker**: the state of objects that are no longer tracked is freed (part of [b15caecfc](https://github.com/blakeblackshear/frigate/commit/b15caecfc)).
 - **ffmpeg logs**: output that is not valid UTF-8 no longer stops the log reader (part of [c18ad46ee](https://github.com/blakeblackshear/frigate/commit/c18ad46ee)).
 
-One more fix is not a backport, but `dev` no longer needs it either: the review timeline does not leave a resize observer behind each time it updates.
+Two more fixes are not backports:
+
+- The review timeline does not leave a resize observer behind each time it updates. `dev` no longer needs this either.
+- Camera images for dashboards are encoded in a thread, so they do not hold up other API requests. This was [discussed upstream](https://github.com/blakeblackshear/frigate/discussions/25111), so check if `dev` has its own version when rebasing.
 
 ## Updated Dependencies
 
