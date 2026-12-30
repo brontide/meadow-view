@@ -121,6 +121,18 @@ class TestSaveDetectedResolutions(unittest.TestCase):
         self.assertNotIn("1280", saved)
         self.assertEqual(saved.count("# autodetected"), 2)
 
+    def test_warns_once_about_a_large_resolution(self):
+        large = {**GOOD, "width": 2560, "height": 1440}
+        limit = {**GOOD, "width": 1920, "height": 1080}
+        with self.assertLogs("frigate.config.autodetect_mw", "WARNING") as logs:
+            _, saved = self.start(CONFIG, large, limit)
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("front was detected at 2560x1440", logs.output[0])
+        self.assertTrue(logs.output[0].endswith("1280x720"))
+        self.assertIn("width: 2560", saved)
+        with self.assertNoLogs("frigate.config.autodetect_mw", "WARNING"):
+            self.start(saved, large, limit)
+
     def test_read_only_config_does_not_stop_the_start(self):
         with patch("frigate.config.autodetect_mw.os.access", return_value=False):
             self.assertEqual(self.start(CONFIG, GOOD, GOOD)[1], CONFIG)

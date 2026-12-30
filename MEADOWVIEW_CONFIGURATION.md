@@ -174,6 +174,7 @@ cameras:
 ```
 
 - If the resolution can not be read, nothing is saved. 1280x720 is used until the next start as in stock Frigate, but a warning is logged.
+- If the shorter side of a saved resolution is above 1080, a warning with a smaller suggestion is logged once. The detected resolution is still saved, since it can help with small objects.
 - A configured resolution is never changed, for the camera or in the global `detect` section.
 - After changing the resolution of the camera, remove both lines and restart Frigate to detect it again.
 - The config has to be a writable YAML file. A `detect` section that several cameras share with a YAML alias is not changed.

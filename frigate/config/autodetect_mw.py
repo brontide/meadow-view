@@ -25,6 +25,28 @@ DEFAULT_RESOLUTION = (
     DEFAULT_DETECT_DIMENSIONS["height"],
 )
 
+# Same limit as the warning in the detect settings of the UI
+MAX_RECOMMENDED_SIDE = 1080
+SUGGESTED_SIDE = 720
+
+
+def _warn_if_large(camera: str, width: int, height: int) -> None:
+    """Suggest a smaller resolution if the detected one is larger than recommended."""
+    side = min(width, height)
+
+    if side <= MAX_RECOMMENDED_SIDE:
+        return
+
+    # multiples of 4 avoid artifacts in the detect stream
+    suggested = [round(v * SUGGESTED_SIDE / side / 4) * 4 for v in (width, height)]
+    logger.warning(
+        "%s was detected at %sx%s, which is larger than recommended for detection. A smaller detect.width and detect.height with the same aspect ratio needs less CPU, for example %sx%s",
+        camera,
+        width,
+        height,
+        *suggested,
+    )
+
 
 def _has_resolution(section: Any) -> bool:
     """Check if a detect section of the config file has a width or height."""
@@ -142,7 +164,7 @@ def save_detected_resolutions(config: FrigateConfig) -> None:
         logger.exception("Unable to read the config to save detected resolutions")
         return
 
-    saved: list[str] = []
+    saved: dict[str, tuple[int, int]] = {}
 
     for name, (width, height) in detected.items():
         try:
@@ -158,7 +180,7 @@ def save_detected_resolutions(config: FrigateConfig) -> None:
 
         if new_text is not None:
             text = new_text
-            saved.append(f"{name} ({width}x{height})")
+            saved[name] = (width, height)
 
     if not saved:
         return
@@ -170,4 +192,10 @@ def save_detected_resolutions(config: FrigateConfig) -> None:
         logger.exception("Unable to save detected resolutions in the config")
         return
 
-    logger.info("Saved detected resolutions in the config: %s", ", ".join(saved))
+    logger.info(
+        "Saved detected resolutions in the config: %s",
+        ", ".join(f"{name} ({w}x{h})" for name, (w, h) in saved.items()),
+    )
+
+    for name, (width, height) in saved.items():
+        _warn_if_large(name, width, height)
