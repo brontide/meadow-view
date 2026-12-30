@@ -102,6 +102,11 @@ class DetectConfig(FrigateBaseModel):
         title="Automatic frame budget",
         description="Limit the detection regions of each frame to what the detector can handle at the detect FPS. The most important regions run first, the others are deferred to the next frames instead of skipping whole frames.",
     )
+    autodetect_resolution: bool = Field(
+        default=False,
+        title="Save detected resolution",
+        description="Save the detected resolution of the detect stream in the config when Frigate starts, so that it is only detected once. Only used when the detect width and height are not set.",
+    )
 
     @model_validator(mode="after")
     def validate_dimensions(self) -> "DetectConfig":

@@ -28,6 +28,7 @@ from frigate.comms.object_detector_signaler import DetectorProxy
 from frigate.comms.webpush import WebPushClient
 from frigate.comms.ws import WebSocketClient
 from frigate.comms.zmq_proxy import ZmqProxy
+from frigate.config.autodetect_mw import save_detected_resolutions
 from frigate.config.camera.updater import CameraConfigUpdatePublisher
 from frigate.config.config import FrigateConfig
 from frigate.config.holder import ConfigHolder
@@ -570,6 +571,8 @@ class FrigateApp:
 
     def start(self) -> None:
         logger.info(f"Starting Frigate ({VERSION})")
+
+        save_detected_resolutions(self.config)
 
         # Ensure global state.
         self.ensure_dirs()

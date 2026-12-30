@@ -146,6 +146,38 @@ Deferred regions mean that the detector cannot keep up with everything that move
 
 `deferred_regions` counts a region again for every frame it is deferred.
 
+### `autodetect_resolution`
+
+| | |
+|---|---|
+| **YAML path** | `detect.autodetect_resolution` |
+| **Type** | boolean |
+| **Default** | `false` |
+| **Scope** | global or per-camera |
+| **Restart required** | yes |
+
+```yaml
+detect:
+  autodetect_resolution: true
+```
+
+If `detect.width` and `detect.height` are not set, Frigate reads the resolution of the detect stream at every start. That takes up to about 5 seconds per camera, and if it fails, 1280x720 is used without a warning. This distorts the picture if the stream has another aspect ratio.
+
+With this option, a resolution that was read from the stream is saved in the config, so it only has to work once:
+
+```yaml
+cameras:
+  front:
+    detect:
+      width: 1536 # autodetected
+      height: 576 # autodetected
+```
+
+- If the resolution can not be read, nothing is saved. 1280x720 is used until the next start as in stock Frigate, but a warning is logged.
+- A configured resolution is never changed, for the camera or in the global `detect` section.
+- After changing the resolution of the camera, remove both lines and restart Frigate to detect it again.
+- The config has to be a writable YAML file. A `detect` section that several cameras share with a YAML alias is not changed.
+
 ### `slots` and `cpu_threads`
 
 | | |
@@ -368,6 +400,7 @@ detect:
   minimum_region: native
   merge_regions: true
   auto_frame_budget: true
+  autodetect_resolution: true
 
 detectors:
   ov:

@@ -48,6 +48,15 @@ detect:
   auto_frame_budget: true
 ```
 
+## Saved Detect Resolution
+
+Without a configured detect resolution, stock Frigate reads it from every camera at every start, and uses 1280x720 without a warning if that fails. With this option, it is saved in the config with a comment once it was read successfully:
+
+```yaml
+detect:
+  autodetect_resolution: true
+```
+
 ## Detection Slots
 
 Stock Frigate runs one detection at a time in each OpenVINO detector. With this option, one detector runs several at the same time, which is faster than configuring several detectors and needs less memory. If the GPU is busy, the CPU can help.

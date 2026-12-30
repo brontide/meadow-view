@@ -56,6 +56,7 @@ export interface CameraConfig {
   detect: {
     annotation_offset: number;
     auto_frame_budget: boolean;
+    autodetect_resolution: boolean;
     enabled: boolean;
     fps: number;
     height: number;
